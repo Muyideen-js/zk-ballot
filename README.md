@@ -552,3 +552,25 @@ Normally an invalid proof fails in simulation and never reaches the ledger. The 
 
 </details>
 
+## 📖 Glossary
+
+| Term | Meaning here |
+|---|---|
+| **Commitment** | `H₁(secret, 0)`: the public stand-in for a voter, stored as a tree leaf |
+| **Nullifier** | `H₃(secret, pollId)`: a one-time tag that marks "this voter has voted in this poll" without saying who |
+| **Root** | The Merkle root of all commitments; a poll stores the root it was created with |
+| **Groth16** | A zk-SNARK with constant-size proofs (3 curve points) and constant-time verification (one multi-pairing) |
+| **BLS12-381** | The pairing-friendly curve Soroban exposes as host functions; `r` is the order of its scalar field |
+| **Poseidon** | A hash designed for arithmetic circuits: cheap inside a proof, and a native host function on Soroban |
+| **Trusted setup** | The one-off ceremony that produces the proving and verification keys; its secret randomness must be destroyed |
+| **Relayer** | Any account that submits someone else's ballot; it pays the fee but can't change the vote |
+
+---
+
+<div align="center">
+
+**Repository:** https://github.com/Muyideen-js/zk-ballot &nbsp;·&nbsp; **Video demo:** [media/zk-ballot-demo.mp4](media/zk-ballot-demo.mp4)
+
+<sub>Built for the Caatinga zero-knowledge challenge. Groth16 verifier code adapted from Caatinga's zk-starter template. Poseidon parameters from the Poseidon reference instance shipped in soroban-env-host's test suite.</sub>
+
+</div>
