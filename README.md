@@ -77,3 +77,14 @@ All on-chain expectations met.
 
 ---
 
+## 🗳 Why this exists
+
+On-chain voting is transparent by default: every ballot is tied to an account, so every vote is public. Off-chain voting is private but asks you to trust whoever counts. zk-ballot gives you both properties:
+
+- **Eligibility is enforced on-chain**: only voters in the registered set can vote.
+- **Double voting is impossible**: one nullifier per voter per poll.
+- **Ballot secrecy holds**: the chain learns *that* a valid voter voted and *what* they chose, never *who*.
+- **Anyone can relay a ballot**: `cast_vote` needs no signature. The proof is the credential, so your wallet never touches your vote.
+
+Typical uses: DAO and community polls, student or union elections, grant-committee votes, anonymous feedback restricted to members.
+
