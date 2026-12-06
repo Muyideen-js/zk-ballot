@@ -39,3 +39,17 @@ The dev powers-of-tau (2^14) dominates: `powersoftau prepare phase2` ran ~11 min
 
 **8. 🟢 `ctg zk prove` is fast and predictable.** About 11 s per proof; output paths are printed and stable (`.artifacts/zk/main/proof.json`), which made scripting easy.
 
+## Contract and deployment
+
+**9. 🟠 Public-input aliasing is easy to miss in the starter verifier.**
+`Bls12381Fr::from(U256)` reduces modulo `r` silently. The starter's `verify_proof` takes `Vec<Fr>`, so any app that stores a public input (nullifiers!) has to range-check it, or `x + r` gives a second valid ballot.
+*Suggestion:* note this in the zk-starter README, or add a `require_canonical` helper next to `verify_proof`.
+
+**10. 🟡 Using Soroban's Poseidon host function needs undocumented setup.**
+`poseidon_permutation` is behind the `hazmat-crypto` feature of `soroban-sdk`, and needs the full MDS and round-constant tables passed in. The only BLS12-381 parameters I found were in `soroban-env-host`'s test suite. Caatinga's template pins `curve: "bls12381"` (correct for Soroban), but circomlib's Poseidon targets BN254, so a Caatinga ZK user who wants Merkle trees hits this immediately.
+*Suggestion:* a `ctg zk` template or library with BLS12-381 Poseidon in circom + Rust (like `params/` and `circuits/lib/` in this repo) would make membership circuits a one-liner.
+
+**11. 🟢 `ctg build` / `ctg deploy`** worked first time, including constructor args (`deployArgs: { admin: "${source.address}" }`). `caatinga.artifacts.json` records contract ID, WASM hash, rustc version and resolved constructor args: good deployment hygiene.
+
+**12. 🟡 Version warning noise.** Every command prints `Stellar CLI 30.0.1 is newer than the last-tested 28.0.0` twice.
+
