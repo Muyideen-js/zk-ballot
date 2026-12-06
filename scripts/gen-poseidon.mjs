@@ -17,3 +17,86 @@ const header = (c) =>
   `${c} ${PARAMS.description}\n` +
   `${c} Source: ${PARAMS.source}\n`;
 
+// ---------------------------------------------------------------- circom
+const matrix = (m) => "[\n" + m.map((row) => `        [${row.join(", ")}]`).join(",\n") + "\n    ]";
+const circom = `pragma circom 2.1.6;
+
+${header("//")}
+function POSEIDON_BLS_RC() {
+    return ${matrix(roundConstants)};
+}
+
+function POSEIDON_BLS_MDS() {
+    return ${matrix(mds)};
+}
+
+// x^5 in three constraints.
+template PoseidonSbox() {
+    signal input in;
+    signal output out;
+    signal x2;
+    signal x4;
+    x2 <== in * in;
+    x4 <== x2 * x2;
+    out <== x4 * in;
+}
+
+// Poseidon permutation on a ${t}-element state. Round order per round:
+// add round constants, S-box (all lanes in full rounds, lane 0 in partial
+// rounds), then multiply by the MDS matrix: out[i] = sum_j MDS[i][j] * s[j].
+// Identical to the Soroban host's poseidon_permutation.
+template PoseidonPermBls3() {
+    signal input in[${t}];
+    signal output out[${t}];
+
+    var RC[${rounds}][${t}] = POSEIDON_BLS_RC();
+    var M[${t}][${t}] = POSEIDON_BLS_MDS();
+
+    signal st[${rounds + 1}][${t}];
+    component sbox[${roundsF * t + roundsP}];
+    var k = 0;
+
+    for (var i = 0; i < ${t}; i++) {
+        st[0][i] <== in[i];
+    }
+    for (var r = 0; r < ${rounds}; r++) {
+        var s[${t}];
+        for (var i = 0; i < ${t}; i++) {
+            if (r < ${half} || r >= ${half + roundsP} || i == 0) {
+                sbox[k] = PoseidonSbox();
+                sbox[k].in <== st[r][i] + RC[r][i];
+                s[i] = sbox[k].out;
+                k++;
+            } else {
+                s[i] = st[r][i] + RC[r][i];
+            }
+        }
+        for (var i = 0; i < ${t}; i++) {
+            var acc = 0;
+            for (var j = 0; j < ${t}; j++) {
+                acc += M[i][j] * s[j];
+            }
+            st[r + 1][i] <== acc;
+        }
+    }
+    for (var i = 0; i < ${t}; i++) {
+        out[i] <== st[${rounds}][i];
+    }
+}
+
+// Two-to-one hash with a domain tag in the capacity lane:
+//   H_tag(a, b) = Poseidon([tag, a, b])[1]
+template PoseidonHash2(TAG) {
+    signal input a;
+    signal input b;
+    signal output out;
+    component p = PoseidonPermBls3();
+    p.in[0] <== TAG;
+    p.in[1] <== a;
+    p.in[2] <== b;
+    out <== p.out[1];
+}
+`;
+mkdirSync(path.join(root, "circuits", "lib"), { recursive: true });
+writeFileSync(path.join(root, "circuits", "lib", "poseidon_bls12381.circom"), circom);
+
