@@ -522,3 +522,33 @@ Ideas this design leads to. **None of these are built yet.**
 - [ ] Weighted or quadratic voting with committed balances
 - [ ] Receipt-freeness research (MACI-style coordinator keys)
 
+## ❓ FAQ
+
+<details>
+<summary><b>Why not just use circomlib?</b></summary>
+
+circomlib's Poseidon constants target the BN254 field. Soroban verifies Groth16 on BLS12-381, so those constants would define an unanalysed hash. The BLS12-381 reference instance used here also matches Soroban's Poseidon host function, which lets the contract maintain the voter tree on-chain.
+
+</details>
+
+<details>
+<summary><b>Can the relayer change my vote?</b></summary>
+
+No. `choice`, `pollId`, `root` and `nullifier` are public inputs of the proof; changing any of them makes the pairing check fail. A relayer can only refuse to submit, and then you can submit from any account.
+
+</details>
+
+<details>
+<summary><b>What does the chain learn?</b></summary>
+
+That *some* registered voter cast a ballot for option *k* in poll *p*, plus an opaque nullifier. Not the voter's commitment, leaf position or secret.
+
+</details>
+
+<details>
+<summary><b>Why is the "invalid proof on-ledger" transaction special?</b></summary>
+
+Normally an invalid proof fails in simulation and never reaches the ledger. The demo builds the transaction with a valid ballot's footprint, swaps in a tampered vote, and submits it anyway. The network executes the contract, which traps, and the ledger records the failure: [tx 0ed0bd59…575f](https://stellar.expert/explorer/testnet/tx/0ed0bd599e98c6097d86a98fe03239cb2660491a6a0ee0e2364b764a3a9b575f).
+
+</details>
+
