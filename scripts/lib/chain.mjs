@@ -26,3 +26,41 @@ export const ERRORS = {
   11: "EmptyTree",
 };
 
+export function networkConfig() {
+  // caatinga.config.ts is TypeScript; the two values we need are simple literals.
+  const src = readFileSync(path.join(ROOT_DIR, "caatinga.config.ts"), "utf8");
+  const block = src.slice(src.indexOf(`${NETWORK}:`));
+  return {
+    rpcUrl: /rpcUrl:\s*"([^"]+)"/.exec(block)[1],
+    passphrase: /networkPassphrase:\s*"([^"]+)"/.exec(block)[1],
+  };
+}
+
+export function contractId(name = "verifier") {
+  const artifacts = JSON.parse(readFileSync(path.join(ROOT_DIR, "caatinga.artifacts.json"), "utf8"));
+  const id = artifacts.networks?.[NETWORK]?.contracts?.[name]?.contractId;
+  if (!id) throw new Error(`"${name}" is not deployed on ${NETWORK}: run \`npm run deploy\` first`);
+  return id;
+}
+
+/** Runs the Caatinga CLI without a shell (no quoting issues on Windows). */
+export function ctg(args) {
+  try {
+    const stdout = execFileSync(process.execPath, [CTG, ...args], {
+      cwd: ROOT_DIR,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    return { ok: true, stdout, output: stdout };
+  } catch (err) {
+    const output = `${err.stdout ?? ""}\n${err.stderr ?? ""}`;
+    const code = /Error\(Contract, #(\d+)\)/.exec(output)?.[1];
+    return { ok: false, output, contractError: code === undefined ? undefined : ERRORS[code] ?? `#${code}` };
+  }
+}
+
+/** Flattens {name: value} into Stellar CLI `--name value` arguments. */
+export function fnArgs(obj) {
+  return Object.entries(obj).flatMap(([k, v]) => [`--${k}`, typeof v === "string" ? v : JSON.stringify(v)]);
+}
+
