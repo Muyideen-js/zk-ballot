@@ -48,3 +48,26 @@ fn setup(env: &Env, num_options: u32) -> Groth16VerifierClient<'_> {
     client
 }
 
+/// The contract call failed with exactly `expected` (and so changed no state).
+fn assert_rejected<T>(res: Result<T, Result<Groth16Error, soroban_sdk::InvokeError>>, expected: Groth16Error) {
+    assert_eq!(res.err(), Some(Ok(expected)));
+}
+
+// --------------------------------------------- hash and tree consistency
+
+#[test]
+fn host_poseidon_matches_reference_known_answer() {
+    // hadeshash poseidonperm_x5_255_3: permute([0, 1, 2])[1]
+    let env = Env::default();
+    let out = Poseidon::new(&env).hash2(0, &U256::from_u32(&env, 1), &U256::from_u32(&env, 2));
+    let expected = u256(
+        &env,
+        &[
+            0x51, 0xf3, 0xe3, 0x12, 0xc9, 0x53, 0x43, 0xa8, 0x96, 0xcf, 0xd8, 0x94, 0x5e, 0xa8,
+            0x2b, 0xa9, 0x56, 0xc1, 0x11, 0x8c, 0xe9, 0xb9, 0x85, 0x9b, 0x6e, 0xa5, 0x66, 0x37,
+            0xb4, 0xb1, 0xdd, 0xc4,
+        ],
+    );
+    assert_eq!(out, expected);
+}
+
