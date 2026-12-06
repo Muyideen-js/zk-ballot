@@ -413,3 +413,24 @@ impl Poseidon {
         }
     }
 
+    /// H_tag(a, b) = Poseidon([tag, a, b])[1]
+    fn hash2(&self, tag: u32, a: &U256, b: &U256) -> U256 {
+        let input = vec![&self.env, U256::from_u32(&self.env, tag), a.clone(), b.clone()];
+        let out = self.env.crypto_hazmat().poseidon_permutation(
+            &input,
+            Symbol::new(&self.env, "BLS12_381"),
+            poseidon_params::T,
+            poseidon_params::ALPHA,
+            poseidon_params::ROUNDS_F,
+            poseidon_params::ROUNDS_P,
+            &self.mds,
+            &self.rc,
+        );
+        out.get_unchecked(1)
+    }
+}
+
+#[cfg(test)]
+mod test;
+#[cfg(test)]
+mod test_fixtures;
