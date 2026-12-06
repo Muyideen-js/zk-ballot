@@ -126,3 +126,26 @@ pub struct VoteCast {
     pub choice: u32,
 }
 
+#[contract]
+pub struct Groth16Verifier;
+
+#[contractimpl]
+impl Groth16Verifier {
+    /// Stores the admin (allowed to upgrade, register voters and open polls) and
+    /// initialises an empty voter tree. Caatinga passes the deploying identity
+    /// through `deployArgs: { admin: "${source.address}" }`.
+    pub fn __constructor(env: Env, admin: Address) {
+        let hasher = Poseidon::new(&env);
+        let mut zeros: Vec<U256> = vec![&env, U256::from_u32(&env, 0)];
+        for h in 0..TREE_DEPTH {
+            let z = zeros.get_unchecked(h);
+            zeros.push_back(hasher.hash2(TAG_NODE, &z, &z));
+        }
+        let store = env.storage().instance();
+        store.set(&DataKey::Admin, &admin);
+        store.set(&DataKey::NextIndex, &0u32);
+        store.set(&DataKey::Root, &zeros.get_unchecked(TREE_DEPTH));
+        store.set(&DataKey::Frontier, &Vec::<U256>::new(&env));
+        store.set(&DataKey::Zeros, &zeros);
+    }
+
