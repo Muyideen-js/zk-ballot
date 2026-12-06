@@ -298,3 +298,40 @@ A `U256` can hold values up to 2²⁵⁶, and `Fr::from_u256` **silently reduces
 
 What it does **not** give you (coercion resistance, a trustless setup, network-level anonymity) is spelled out in the [threat model](docs/THREAT_MODEL.md).
 
+## 🧠 Design decisions
+
+<details open>
+<summary><b>Snapshot the root at poll creation</b></summary>
+
+Each poll fixes the voter set at `create_poll`. Voters added later can't vote in it, and the admin can't inflate a running poll's electorate. Proofs are checked against the snapshot rather than the live root, so new registrations never invalidate ballots that are already in flight.
+
+</details>
+
+<details>
+<summary><b>Domain tags in the capacity lane</b></summary>
+
+`Hₜ(a, b) = Poseidon([t, a, b])[1]`. Putting the tag in the first state element gives three independent hash functions for the price of one permutation: leaf (1), node (2) and nullifier (3). A leaf value can never be presented as an inner node, and a nullifier can never collide with a commitment.
+
+</details>
+
+<details>
+<summary><b>An on-chain tree instead of an admin-posted root</b></summary>
+
+If the admin simply posted roots, they could post one containing secret extra members. Here the contract computes the root itself from the commitments it was given, and every commitment is a public event. Anyone can audit the electorate's size and contents (though not who is behind each commitment).
+
+</details>
+
+<details>
+<summary><b>Depth 10, 2-bit choice</b></summary>
+
+1,024 voters and up to 4 options keep proving around 15 s on a laptop and an insert at 10 host calls, which is comfortable for a testnet demo. Both are template parameters, `Ballot(DEPTH, CHOICE_BITS)`. Changing them needs a new trusted setup and VK, which Caatinga regenerates with one command.
+
+</details>
+
+<details>
+<summary><b>Read the root from storage, not from the caller</b></summary>
+
+Caatinga's starter verifier takes public signals as an argument. `cast_vote` builds them itself. A caller who could pass their own root could prove membership in a tree they made up, which is exactly the "Mallory's fake tree" attack the demo shows being rejected.
+
+</details>
+
