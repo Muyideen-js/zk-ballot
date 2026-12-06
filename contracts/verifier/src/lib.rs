@@ -349,3 +349,29 @@ impl Groth16Verifier {
         Self::verify_with_vk(env, vk, proof, pub_signals)
     }
 
+    fn verify_with_vk(
+        env: Env,
+        vk: VerificationKey,
+        proof: Proof,
+        pub_signals: Vec<Fr>,
+    ) -> Result<bool, Groth16Error> {
+        let bls = env.crypto().bls12_381();
+
+        if pub_signals.len() + 1 != vk.ic.len() {
+            return Err(Groth16Error::MalformedVerifyingKey);
+        }
+
+        let mut vk_x = vk.ic.get(0).unwrap();
+        for (s, v) in pub_signals.iter().zip(vk.ic.iter().skip(1)) {
+            let prod = bls.g1_mul(&v, &s);
+            vk_x = bls.g1_add(&vk_x, &prod);
+        }
+
+        let neg_a = -proof.a;
+        let vp1 = vec![&env, neg_a, vk.alpha, vk_x, proof.c];
+        let vp2 = vec![&env, proof.b, vk.beta, vk.gamma, vk.delta];
+
+        Ok(bls.pairing_check(vp1, vp2))
+    }
+}
+
