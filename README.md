@@ -500,3 +500,13 @@ flowchart LR
 
 No alternative toolchain was needed. The only substitution was the circom binary on Windows, via Caatinga's own `CAATINGA_CIRCOM` hook. Everything that hurt is in the **[friction log](docs/FRICTION_LOG.md)** (18 entries, each with a workaround and a suggested fix).
 
+## ⚠️ Limitations
+
+Read the **[threat model](docs/THREAT_MODEL.md)** for detail. In short:
+
+- **Trusted setup**: Caatinga's single-party dev ceremony; whoever ran it could forge ballots. Fine for testnet only.
+- **Admin trust**: the admin decides eligibility and can upgrade the contract.
+- **Anonymity set**: equals the registered voters at poll creation (3 in the demo). Accounts, IPs and timing are outside the proof.
+- **No receipt-freeness**: a voter can prove how they voted, so coercion and vote buying are not prevented.
+- **Not audited.**
+
