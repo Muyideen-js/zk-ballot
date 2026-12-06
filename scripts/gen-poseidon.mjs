@@ -100,3 +100,27 @@ template PoseidonHash2(TAG) {
 mkdirSync(path.join(root, "circuits", "lib"), { recursive: true });
 writeFileSync(path.join(root, "circuits", "lib", "poseidon_bls12381.circom"), circom);
 
+// ---------------------------------------------------------------- rust
+const be32 = (dec) => {
+  const hex = BigInt(dec).toString(16).padStart(64, "0");
+  return "[" + hex.match(/../g).map((b) => "0x" + b).join(", ") + "]";
+};
+const rustRow = (row) => "    [\n" + row.map((v) => `        ${be32(v)},`).join("\n") + "\n    ],";
+const rust = `${header("//")}
+// Big-endian 32-byte field elements, fed to env.crypto_hazmat().poseidon_permutation.
+
+pub const T: u32 = ${t};
+pub const ALPHA: u32 = ${PARAMS.alpha};
+pub const ROUNDS_F: u32 = ${roundsF};
+pub const ROUNDS_P: u32 = ${roundsP};
+
+pub const MDS: [[[u8; 32]; ${t}]; ${t}] = [
+${mds.map(rustRow).join("\n")}
+];
+
+pub const ROUND_CONSTANTS: [[[u8; 32]; ${t}]; ${rounds}] = [
+${roundConstants.map(rustRow).join("\n")}
+];
+`;
+writeFileSync(path.join(root, "contracts", "verifier", "src", "poseidon_params.rs"), rust);
+console.log("generated circuits/lib/poseidon_bls12381.circom and contracts/verifier/src/poseidon_params.rs");
