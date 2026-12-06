@@ -352,3 +352,14 @@ Each row is defended by the proof or the contract, covered by an automated test,
 | Register voters or open polls without being admin | `require_auth` | `admin_actions_require_admin_auth` | |
 | Push an invalid ballot past preflight | The contract executes on-ledger and traps | | ✅ [failed tx](https://stellar.expert/explorer/testnet/tx/0ed0bd599e98c6097d86a98fe03239cb2660491a6a0ee0e2364b764a3a9b575f) |
 
+## 🔭 Live testnet evidence
+
+| What | Where |
+|---|---|
+| Verifier contract | [`CBJ7BFGQOZVIYSZSFWDAEG6QPXR2SYJUXUUTR3D7WRVFRTOQUNTF5Q3M`](https://stellar.expert/explorer/testnet/contract/CBJ7BFGQOZVIYSZSFWDAEG6QPXR2SYJUXUUTR3D7WRVFRTOQUNTF5Q3M) |
+| Deployment record | [`caatinga.artifacts.json`](caatinga.artifacts.json): WASM hash `40c06263…0ead`, rustc 1.96.0, Caatinga 3.14.1, admin constructor arg |
+| Tampered ballot forced on-ledger | [tx `0ed0bd59…575f`](https://stellar.expert/explorer/testnet/tx/0ed0bd599e98c6097d86a98fe03239cb2660491a6a0ee0e2364b764a3a9b575f): `txFailed / invokeHostFunctionTrapped` in ledger 6114321 |
+| Earlier forced failure | [tx `07d01e85…b0dd`](https://stellar.expert/explorer/testnet/tx/07d01e85587bcae48cff2cb0890374621c33fa4c8ee595693ff2af6c61b7b0dd) |
+| Full run log | [`media/demo-run.log`](media/demo-run.log) |
+| Keys behind the deployment | [`.artifacts/zk/main/`](.artifacts/zk/main): proving key, verification key, circuit WASM, so you can prove against the live contract |
+
