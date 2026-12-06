@@ -510,3 +510,15 @@ Read the **[threat model](docs/THREAT_MODEL.md)** for detail. In short:
 - **No receipt-freeness**: a voter can prove how they voted, so coercion and vote buying are not prevented.
 - **Not audited.**
 
+## 🛣 Roadmap
+
+Ideas this design leads to. **None of these are built yet.**
+
+- [ ] Multi-party trusted setup with `ctg zk import-ceremony`
+- [ ] In-browser proving (snarkjs WASM) with a wallet-free relayer endpoint
+- [ ] A dApp front end on Caatinga's `vite-react` template with generated bindings
+- [ ] Timelocked or removable `upgrade`, and on-chain poll deadlines
+- [ ] Larger trees (depth 20) and more options
+- [ ] Weighted or quadratic voting with committed balances
+- [ ] Receipt-freeness research (MACI-style coordinator keys)
+
