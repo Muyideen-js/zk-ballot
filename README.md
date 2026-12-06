@@ -133,3 +133,24 @@ flowchart LR
     style X5 fill:#E2364F,color:#fff
 ```
 
+## 🧮 The circuit
+
+[`circuits/main.circom`](circuits/main.circom): `Ballot(DEPTH = 10, CHOICE_BITS = 2)`, an original circuit (not the Caatinga multiplier template).
+
+| Signal | Visibility | Meaning |
+|---|---|---|
+| `secret` | private | The voter's random field element |
+| `pathElements[10]`, `pathIndices[10]` | private | Merkle authentication path; reveals which leaf, so it stays private |
+| `nullifier` | **public output** | `H₃(secret, pollId)` |
+| `root` | **public** | Must equal the root the contract stored for the poll |
+| `pollId` | **public** | Binds the proof and nullifier to one poll |
+| `choice` | **public** | Range-checked to 2 bits, so it is bound to the proof |
+
+What the constraints enforce:
+
+1. `leaf = H₁(secret, 0)` and walking 10 levels with boolean path bits reaches `root`.
+2. `nullifier = H₃(secret, pollId)`.
+3. `choice = Σ bitᵢ·2ⁱ` with boolean `bitᵢ`.
+
+**Size:** 2,938 non-linear constraints · 6,284 wires · proving key 3.9 MB · proving time ≈ 11–20 s on a laptop (snarkjs via `ctg zk prove`).
+
