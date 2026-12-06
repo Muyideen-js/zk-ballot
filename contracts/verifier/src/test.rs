@@ -361,3 +361,28 @@ fn admin_actions_require_admin_auth() {
     );
 }
 
+#[test]
+fn voting_needs_no_account_signature() {
+    // The proof is the credential: cast_vote must not require any auth, so a
+    // relayer can submit it without linking a voter account to the ballot.
+    let env = Env::default();
+    let client = setup(&env, 3);
+    env.set_auths(&[]);
+    client.cast_vote(&fx::POLL_ID, &u256(&env, &fx::ALICE_NULLIFIER), &fx::ALICE_CHOICE, &alice_proof(&env));
+    assert!(env.auths().is_empty());
+}
+
+// ------------------------------------- upgrade (from Caatinga zk-starter)
+
+// Smallest WASM module the host accepts as a contract: only the
+// `contractenvmetav0` custom section declaring interface version 22.0.
+const MINIMAL_CONTRACT_WASM: [u8; 40] = [
+    0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00, // magic + version
+    0x00, 0x1e, // custom section, 30 bytes
+    0x11, b'c', b'o', b'n', b't', b'r', b'a', b'c', b't', b'e', b'n', b'v', b'm', b'e', b't', b'a',
+    b'v', b'0', // name
+    0x00, 0x00, 0x00, 0x00, // SC_ENV_META_KIND_INTERFACE_VERSION
+    0x00, 0x00, 0x00, 0x16, // protocol 22
+    0x00, 0x00, 0x00, 0x00, // pre-release 0
+];
+
