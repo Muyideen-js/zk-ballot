@@ -386,3 +386,33 @@ const MINIMAL_CONTRACT_WASM: [u8; 40] = [
     0x00, 0x00, 0x00, 0x00, // pre-release 0
 ];
 
+#[test]
+fn constructor_stores_admin() {
+    let env = Env::default();
+    let admin = Address::generate(&env);
+    let client = Groth16VerifierClient::new(&env, &env.register(Groth16Verifier {}, (admin.clone(),)));
+    assert_eq!(client.admin(), admin);
+}
+
+#[test]
+fn upgrade_rejects_non_admin() {
+    let env = Env::default();
+    let admin = Address::generate(&env);
+    let attacker = Address::generate(&env);
+    let contract_id = env.register(Groth16Verifier {}, (admin,));
+    let client = Groth16VerifierClient::new(&env, &contract_id);
+    let new_wasm_hash: BytesN<32> = env
+        .deployer()
+        .upload_contract_wasm(Bytes::from_array(&env, &MINIMAL_CONTRACT_WASM));
+    env.mock_auths(&[MockAuth {
+        address: &attacker,
+        invoke: &MockAuthInvoke {
+            contract: &contract_id,
+            fn_name: "upgrade",
+            args: (new_wasm_hash.clone(),).into_val(&env),
+            sub_invokes: &[],
+        },
+    }]);
+    assert!(client.try_upgrade(&new_wasm_hash).is_err());
+}
+
