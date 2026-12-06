@@ -375,3 +375,60 @@ Soroban simulates every transaction before submission, so an invalid proof norma
 
 The result is a permanent, publicly inspectable record of the verifier refusing a forged vote: [tx 0ed0bd59…575f, ledger 6114321](https://stellar.expert/explorer/testnet/tx/0ed0bd599e98c6097d86a98fe03239cb2660491a6a0ee0e2364b764a3a9b575f).
 
+## 🚀 Quickstart
+
+**Needs:** Node ≥ 22 · Rust with `wasm32v1-none` (pinned 1.96.0) · Stellar CLI ≥ 23 (tested 30.0.1) · circom ≥ 2.1.9 (auto on Linux/macOS, bundled WASM build on Windows)
+
+```bash
+git clone https://github.com/Muyideen-js/zk-ballot && cd zk-ballot
+npm install
+npm test                                            # 36 tests, no network
+```
+
+<details>
+<summary><b>Deploy your own verifier and run the demo on testnet</b></summary>
+
+```bash
+stellar keys generate zk-ballot-admin   --network testnet --fund
+stellar keys generate zk-ballot-relayer --network testnet --fund
+npx ctg build verifier
+npx ctg deploy verifier --source zk-ballot-admin --force   # --force: this repo already records a deployment
+npm run demo                                                # exits non-zero if any on-chain expectation fails
+```
+
+</details>
+
+<details>
+<summary><b>Rebuild the circuit and trusted setup</b></summary>
+
+```bash
+npx ctg zk build main --embed-vk   # compile, dev powers-of-tau, Groth16 setup, write src/vk.rs (~15 min on BLS12-381)
+npm run fixtures                    # re-prove the Rust test fixtures for the new key
+npm test
+```
+
+A new setup means a new key: redeploy, or `npx ctg upgrade verifier --source zk-ballot-admin`.
+
+</details>
+
+<details>
+<summary><b>Windows notes</b></summary>
+
+- Caatinga pins no circom binary for Windows. Point it at the bundled WASM build: `export CAATINGA_CIRCOM="$(pwd -W)/tools/circom.cmd"`.
+- Run `ctg` from **Git Bash**: from PowerShell or cmd, Caatinga 3.14.1 drops `PATH` for subprocesses ([friction #4](docs/FRICTION_LOG.md)).
+- If cargo fails with `failed to run custom build command`, Smart App Control may be blocking build scripts ([friction #18](docs/FRICTION_LOG.md)).
+
+</details>
+
+<details>
+<summary><b>Manual contract calls</b></summary>
+
+```bash
+npx ctg read   verifier.members_root --source zk-ballot-relayer
+npx ctg read   verifier.tally        --source zk-ballot-relayer --no-resolve-aliases -- --poll_id <id>
+npx ctg invoke verifier.add_member   --source zk-ballot-admin   --no-resolve-aliases -- --commitment <decimal>
+npx ctg zk invoke main --embed-vk    --source zk-ballot-relayer
+```
+
+</details>
+
