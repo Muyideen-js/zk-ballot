@@ -64,3 +64,30 @@ export function fnArgs(obj) {
   return Object.entries(obj).flatMap(([k, v]) => [`--${k}`, typeof v === "string" ? v : JSON.stringify(v)]);
 }
 
+export const invoke = (method, args, source) =>
+  ctg(["invoke", `verifier.${method}`, "--network", NETWORK, "--source", source, "--no-resolve-aliases", "--", ...fnArgs(args)]);
+
+export const read = (method, args = {}, source) =>
+  ctg(["read", `verifier.${method}`, "--network", NETWORK, "--source", source, "--no-resolve-aliases", "--", ...fnArgs(args)]);
+
+/** Last JSON-looking line of a CLI result (the contract's return value; ctg prefixes it with "ℹ"). */
+export function lastValue(output) {
+  const lines = output
+    .split(/\r?\n/)
+    .map((l) => l.replace(/^ℹ\s*/, "").trim())
+    .filter(Boolean);
+  for (let i = lines.length - 1; i >= 0; i--) {
+    try {
+      return JSON.parse(lines[i]);
+    } catch {
+      /* keep looking */
+    }
+  }
+  return undefined;
+}
+
+/** `ctg invoke` 3.14.1 does not print the transaction hash; kept for when it does. */
+export function txHash(output) {
+  return /\b([0-9a-f]{64})\b/.exec(output)?.[1];
+}
+
