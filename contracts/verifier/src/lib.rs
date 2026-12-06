@@ -166,3 +166,44 @@ impl Groth16Verifier {
         Ok(())
     }
 
+    // ------------------------------------------------------------------ voters
+
+    /// Appends an identity commitment to the voter tree. Admin only.
+    /// Returns the leaf index.
+    pub fn add_member(env: Env, commitment: U256) -> Result<u32, Groth16Error> {
+        Self::admin(env.clone())?.require_auth();
+        require_field_element(&env, &commitment)?;
+
+        let store = env.storage().instance();
+        let index: u32 = store.get(&DataKey::NextIndex).unwrap_or(0);
+        if index >= (1u32 << TREE_DEPTH) {
+            return Err(Groth16Error::TreeFull);
+        }
+        let zeros: Vec<U256> = store.get(&DataKey::Zeros).unwrap();
+        let mut frontier: Vec<U256> = store.get(&DataKey::Frontier).unwrap();
+
+        let hasher = Poseidon::new(&env);
+        let mut cur = commitment.clone();
+        let mut idx = index;
+        for level in 0..TREE_DEPTH {
+            let (left, right) = if idx & 1 == 0 {
+                if level < frontier.len() {
+                    frontier.set(level, cur.clone());
+                } else {
+                    frontier.push_back(cur.clone());
+                }
+                (cur.clone(), zeros.get_unchecked(level))
+            } else {
+                (frontier.get_unchecked(level), cur.clone())
+            };
+            cur = hasher.hash2(TAG_NODE, &left, &right);
+            idx >>= 1;
+        }
+
+        store.set(&DataKey::NextIndex, &(index + 1));
+        store.set(&DataKey::Frontier, &frontier);
+        store.set(&DataKey::Root, &cur);
+        MemberAdded { commitment, index, root: cur }.publish(&env);
+        Ok(index)
+    }
+
