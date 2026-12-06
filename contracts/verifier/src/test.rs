@@ -297,3 +297,23 @@ fn rejects_votes_on_closed_or_unknown_polls() {
     assert_rejected(client.try_cast_vote(&fx::POLL_ID, &n, &fx::ALICE_CHOICE, &alice_proof(&env)), Groth16Error::PollClosed);
 }
 
+#[test]
+fn poll_creation_rules() {
+    let env = Env::default();
+    let client = setup(&env, 3);
+    assert_rejected(client.try_create_poll(&fx::POLL_ID, &3), Groth16Error::PollExists);
+    assert_rejected(client.try_create_poll(&50, &1), Groth16Error::InvalidOptionCount);
+    assert_rejected(client.try_create_poll(&51, &5), Groth16Error::InvalidOptionCount);
+
+    let empty = Groth16VerifierClient::new(&env, &env.register(Groth16Verifier {}, (Address::generate(&env),)));
+    assert_rejected(empty.try_create_poll(&1, &2), Groth16Error::EmptyTree);
+}
+
+#[test]
+fn rejects_commitment_outside_field() {
+    let env = Env::default();
+    let client = setup(&env, 3);
+    let r = U256::from_be_bytes(&env, &Bytes::from_array(&env, &crate::FR_MODULUS_BE));
+    assert_rejected(client.try_add_member(&r), Groth16Error::NotAFieldElement);
+}
+
