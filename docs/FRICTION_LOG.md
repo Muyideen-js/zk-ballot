@@ -72,3 +72,8 @@ Invalid proofs fail in simulation, so they never reach the ledger. That is the r
 
 **17. 🟢 `ctg zk invoke main --embed-vk`** verified the last proof against the deployed contract with no extra arguments, and `ctg doctor` gave a correct, readable summary (deploy coverage, protocol check for ZK verification: testnet 30 ≥ 27).
 
+## Environment (not Caatinga)
+
+**18. 🔴 Windows Smart App Control blocked `rustc`, cargo build scripts and the Stellar CLI binary** (Code Integrity events 3077/3033). Contract builds failed with `failed to run custom build command`. It was resolved only by turning Smart App Control off.
+*Suggestion for `ctg doctor`:* on Windows, detect Smart App Control (`VerifiedAndReputablePolicyState`) and warn, because the resulting cargo errors don't point at the cause.
+
