@@ -110,3 +110,19 @@ pub struct MemberAdded {
     pub root: U256,
 }
 
+#[contractevent(topics = ["poll_created"], data_format = "vec")]
+pub struct PollCreated {
+    #[topic]
+    pub poll_id: u32,
+    pub root: U256,
+    pub num_options: u32,
+}
+
+#[contractevent(topics = ["vote_cast"], data_format = "vec")]
+pub struct VoteCast {
+    #[topic]
+    pub poll_id: u32,
+    pub nullifier: U256,
+    pub choice: u32,
+}
+
