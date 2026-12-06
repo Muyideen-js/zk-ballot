@@ -26,3 +26,23 @@ function loadWitnessBuilder() {
   return module.exports;
 }
 
+async function witness(input) {
+  const builder = loadWitnessBuilder();
+  const wc = await builder(readFileSync(path.join(jsDir, "main.wasm")));
+  return wc.calculateWitness(input, true);
+}
+
+const secrets = [11n, 22n, 33n, 44n];
+const members = secrets.map(commitment);
+const honest = () => buildBallotInput({ secret: secrets[2], members, pollId: 42, choice: 3 }).input;
+
+test("honest ballot produces a witness with the expected nullifier", { skip }, async () => {
+  const w = await witness(honest());
+  // witness[0] is the constant 1; public output `nullifier` comes first.
+  assert.equal(w[1], nullifier(secrets[2], 42));
+});
+
+test("wrong secret is not a member", { skip }, async () => {
+  await assert.rejects(witness({ ...honest(), secret: "12345" }));
+});
+
