@@ -319,3 +319,33 @@ impl Groth16Verifier {
         Ok(())
     }
 
+    // ------------------------------------------------------------ groth16
+
+    /// Generic Groth16 check with a caller-supplied key (used by `ctg zk invoke`).
+    pub fn verify_proof(
+        env: Env,
+        vk: VerificationKey,
+        proof: Proof,
+        pub_signals: Vec<Fr>,
+    ) -> Result<bool, Groth16Error> {
+        Self::verify_with_vk(env, vk, proof, pub_signals)
+    }
+
+    /// Verifies with the ballot circuit's key baked in by
+    /// `ctg zk build main --embed-vk` (overwrites `src/vk.rs`).
+    pub fn verify_proof_embedded(
+        env: Env,
+        proof: Proof,
+        pub_signals: Vec<Fr>,
+    ) -> Result<bool, Groth16Error> {
+        let (alpha, beta, gamma, delta, ic) = vk::embedded_vk(&env);
+        let vk = VerificationKey {
+            alpha,
+            beta,
+            gamma,
+            delta,
+            ic,
+        };
+        Self::verify_with_vk(env, vk, proof, pub_signals)
+    }
+
