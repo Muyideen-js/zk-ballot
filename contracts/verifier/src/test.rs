@@ -137,3 +137,24 @@ fn embedded_verifier_returns_true_for_valid_signals() {
     assert!(client.verify_proof_embedded(&alice_proof(&env), &signals));
 }
 
+// ------------------------------------------------- invalid proofs rejected
+
+#[test]
+fn rejects_vote_with_changed_choice() {
+    // Alice's proof is bound to choice 2; claiming choice 1 must fail.
+    let env = Env::default();
+    let client = setup(&env, 3);
+    let res = client.try_cast_vote(&fx::POLL_ID, &u256(&env, &fx::ALICE_NULLIFIER), &1, &alice_proof(&env));
+    assert_rejected(res, Groth16Error::InvalidProof);
+    assert_eq!(client.tally(&fx::POLL_ID), Vec::from_array(&env, [0u32, 0, 0]));
+    assert!(!client.is_nullifier_used(&u256(&env, &fx::ALICE_NULLIFIER)));
+}
+
+#[test]
+fn rejects_proof_paired_with_another_nullifier() {
+    let env = Env::default();
+    let client = setup(&env, 3);
+    let res = client.try_cast_vote(&fx::POLL_ID, &u256(&env, &fx::BOB_NULLIFIER), &fx::ALICE_CHOICE, &alice_proof(&env));
+    assert_rejected(res, Groth16Error::InvalidProof);
+}
+
