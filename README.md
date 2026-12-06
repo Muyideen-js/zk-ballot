@@ -457,3 +457,31 @@ node render.mjs                   # → ../media/zk-ballot-demo.mp4
 node render.mjs --stills 9,38,151 # review frames
 ```
 
+## 🗺 Repository map
+
+```text
+circuits/
+  main.circom                         ballot circuit (original)
+  lib/poseidon_bls12381.circom        Poseidon permutation (generated)
+  input.example.json                  example witness input (public test secret)
+contracts/verifier/src/
+  lib.rs                              verifier, tree, polls, nullifiers, tally
+  vk.rs                               embedded VK (ctg zk build --embed-vk)
+  poseidon_params.rs                  Poseidon constants (generated)
+  test.rs, test_fixtures.rs           25 tests with real proofs
+params/poseidon_bls12381_t3.json      single source of truth for Poseidon
+scripts/
+  demo.mjs                            testnet end-to-end demo and on-chain test
+  export-fixtures.mjs                 proofs → Rust fixtures
+  gen-poseidon.mjs                    params → circom + Rust
+  extract-poseidon-params.mjs         provenance from soroban-env-host
+  lib/                                poseidon, merkle, ballot inputs, ctg + stellar-sdk wrappers
+test/                                 JS and circuit-constraint tests
+tools/circom-wasm.cjs, circom.cmd     circom (WASM) launcher for Windows
+video/                                code-rendered demo film
+media/                                film, cover, preview, real run log
+docs/                                 threat model, friction log, video script
+.artifacts/zk/main/                   keys and circuit WASM behind the deployment
+caatinga.config.ts, caatinga.artifacts.json
+```
+
