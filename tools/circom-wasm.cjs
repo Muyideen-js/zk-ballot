@@ -16,3 +16,31 @@ const { CircomRunner, bindings } = require("circom2");
 const cwd = process.cwd();
 const toWasiPath = (p) => (path.relative(cwd, p) || ".").split(path.sep).join("/");
 
+const args = process.argv.slice(2).map((a) => (a.startsWith("-") ? a : toWasiPath(a)));
+if (args.length === 0) args.push("--help");
+
+// Pre-open the current directory and every ancestor (as "..", "../..", ...).
+const preopens = {};
+for (let dir = cwd; ; dir = path.dirname(dir)) {
+  const rel = toWasiPath(dir);
+  preopens[rel] = rel;
+  if (path.dirname(dir) === dir) break;
+}
+
+const runner = new CircomRunner({
+  args,
+  env: process.env,
+  preopens,
+  bindings: {
+    ...bindings,
+    exit: (code) => process.exit(code),
+    kill: (signal) => process.kill(process.pid, signal),
+    fs,
+  },
+});
+runner
+  .execute(fs.readFileSync(require.resolve("circom2/circom.wasm")))
+  .catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });
