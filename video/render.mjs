@@ -25,3 +25,27 @@ const CHROME = [
   "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
 ].find((p) => p && existsSync(p));
 
+const browser = await puppeteer.launch({
+  executablePath: CHROME,
+  headless: true,
+  args: ["--force-device-scale-factor=1", "--hide-scrollbars", "--allow-file-access-from-files"],
+  defaultViewport: { width: 1920, height: 1080, deviceScaleFactor: 1 },
+});
+const page = await browser.newPage();
+await page.goto(pathToFileURL(path.join(here, "stage.html")).href + "?render", { waitUntil: "load" });
+await page.evaluate(() => document.fonts.ready);
+const DURATION = await page.evaluate(() => window.DURATION);
+
+const stills = arg("stills");
+if (stills) {
+  mkdirSync(path.join(here, "stills"), { recursive: true });
+  for (const t of stills.split(",").map(Number)) {
+    await page.evaluate((t) => window.seek(t), t);
+    const file = path.join(here, "stills", `t${String(t).padStart(5, "0")}.png`);
+    await page.screenshot({ path: file });
+    console.log(file);
+  }
+  await browser.close();
+  process.exit(0);
+}
+
