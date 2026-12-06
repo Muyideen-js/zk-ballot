@@ -14,3 +14,28 @@ The minimal template's `"deploy": "ctg deploy verifier --source ${CAATINGA_SOURC
 *Workaround:* hard-code the identity in `package.json`.
 *Suggestion:* let `ctg deploy` read `CAATINGA_SOURCE` itself (as `ctg read` already does) and drop the shell expansion.
 
+## Circuit toolchain (`ctg zk build`)
+
+**3. 🔴 No circom for Windows.**
+Caatinga pins checksummed circom 2.1.9 only for `linux-amd64` and `macos-amd64`. On `win32-x64` it looks for `circom` on PATH and otherwise fails with `ZK_UNSUPPORTED_PLATFORM`, suggesting `cargo install --git https://github.com/iden3/circom`. That install is slow and needs GitHub access, which was very slow on this network (~7 KB/s for release assets).
+*Workaround:* the npm package `circom2` (circom 2.2.3 compiled to WASM), launched via `CAATINGA_CIRCOM`.
+*Suggestion:* pin `circom-windows-amd64.exe` (it exists in the circom 2.1.9 release) with a checksum, or ship a `circom2` WASM fallback for every platform.
+
+**4. 🔴 On Windows, Caatinga wipes `PATH` for subprocesses when run from PowerShell or cmd.**
+`resolveSubprocessEnv` copies `process.env` into a plain object, where Windows stores the variable as **`Path`**, then writes a new **`PATH`** key containing only `~/.cargo/bin`. The child process gets the truncated value: `CAATINGA_CIRCOM=...\circom.cmd` failed with `'node' is not recognized`, and `stellar` is found only if it lives in `~/.cargo/bin`. From Git Bash (where the key is `PATH`) everything works.
+*Workaround:* run `ctg` from Git Bash; the `tools/circom.cmd` shim falls back to `%npm_node_execpath%`; Stellar CLI copied into `~/.cargo/bin`.
+*Suggestion:* look up and replace the PATH key case-insensitively on `win32`.
+
+**5. 🟠 The `circom2` CLI itself breaks on Windows paths.**
+It rewrites arguments with `path.relative()`, which yields backslashes, but its WASI filesystem only understands `/`. Relative `include`s fail (`P1014 ... has not been found`) and `-o <dir>` fails (`invalid output path`).
+*Workaround:* [`tools/circom-wasm.cjs`](../tools/circom-wasm.cjs), the same launcher with POSIX separators. Caatinga then printed `using circom 2.2.3 from tools/circom.cmd (not checksum-verified by Caatinga)`, a helpful, honest message.
+
+**6. 🟠 First `ctg zk build` on BLS12-381 takes ~13.5 minutes with long silent stretches.**
+The dev powers-of-tau (2^14) dominates: `powersoftau prepare phase2` ran ~11 minutes with no progress output. The 2,938-constraint circuit compiled in 1.5 s and the Groth16 setup took about a minute.
+*Suggestion:* show elapsed time or a spinner during snarkjs steps; offer to download a published BLS12-381 ptau; say up front that the first run is slow.
+
+**7. 🟢 `--embed-vk` and ceremony guardrails.**
+`ctg zk build main --embed-vk` generated a correct `vk.rs` first time, with clear warnings that a new key requires `ctg upgrade`. `ceremony.json` records that the setup is a dev ceremony, and mainnet is blocked for dev-ceremony verifiers. These are good defaults.
+
+**8. 🟢 `ctg zk prove` is fast and predictable.** About 11 s per proof; output paths are printed and stable (`.artifacts/zk/main/proof.json`), which made scripting easy.
+
