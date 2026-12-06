@@ -28,3 +28,23 @@ fn proof(env: &Env, a: &[u8; 96], b: &[u8; 192], c: &[u8; 96]) -> Proof {
     }
 }
 
+fn alice_proof(env: &Env) -> Proof {
+    proof(env, &fx::ALICE_PROOF_A, &fx::ALICE_PROOF_B, &fx::ALICE_PROOF_C)
+}
+
+fn bob_proof(env: &Env) -> Proof {
+    proof(env, &fx::BOB_PROOF_A, &fx::BOB_PROOF_B, &fx::BOB_PROOF_C)
+}
+
+/// Deploys the verifier, registers the five fixture voters and opens poll 7.
+fn setup(env: &Env, num_options: u32) -> Groth16VerifierClient<'_> {
+    env.mock_all_auths();
+    let admin = Address::generate(env);
+    let client = Groth16VerifierClient::new(env, &env.register(Groth16Verifier {}, (admin,)));
+    for m in fx::MEMBERS.iter() {
+        client.add_member(&u256(env, m));
+    }
+    client.create_poll(&fx::POLL_ID, &num_options);
+    client
+}
+
