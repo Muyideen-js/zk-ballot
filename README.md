@@ -284,3 +284,17 @@ A `U256` can hold values up to 2²⁵⁶, and `Fr::from_u256` **silently reduces
 | `poll_created`, `poll_id` | `root, num_options` | `create_poll` |
 | `vote_cast`, `poll_id` | `nullifier, choice` | `cast_vote`: an indexer can recount any poll from events alone |
 
+## 🔐 Security properties
+
+| Property | What guarantees it |
+|---|---|
+| **Eligibility (soundness)** | Only someone who knows a `secret` whose commitment is a leaf under `polls[id].root` can produce an accepted proof. This rests on Groth16 knowledge soundness and Poseidon collision resistance. |
+| **One person, one vote** | `nullifier = H₃(secret, pollId)` is deterministic per voter per poll, and spent nullifiers are stored. |
+| **Ballot secrecy** | Groth16 is zero-knowledge, so the proof reveals nothing about `secret` or the path beyond the public signals. |
+| **Unlinkability across polls** | Nullifiers in different polls are hashes of different inputs and can't be linked to each other or to the commitment. |
+| **Vote integrity** | `choice`, `pollId` and `root` are public inputs, so changing any of them invalidates the proof. |
+| **Proof malleability is harmless** | Groth16 proofs can be re-randomised into a different valid proof of the *same* statement. The nullifier, not the proof bytes, is what gets marked spent, so a re-randomised copy is still a double vote. |
+| **Censorship resistance** | `cast_vote` needs no signature, so any account can relay. A voter who is refused by one relayer submits through another. |
+
+What it does **not** give you (coercion resistance, a trustless setup, network-level anonymity) is spelled out in the [threat model](docs/THREAT_MODEL.md).
+
