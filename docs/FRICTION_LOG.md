@@ -77,3 +77,6 @@ Invalid proofs fail in simulation, so they never reach the ledger. That is the r
 **18. 🔴 Windows Smart App Control blocked `rustc`, cargo build scripts and the Stellar CLI binary** (Code Integrity events 3077/3033). Contract builds failed with `failed to run custom build command`. It was resolved only by turning Smart App Control off.
 *Suggestion for `ctg doctor`:* on Windows, detect Smart App Control (`VerifiedAndReputablePolicyState`) and warn, because the resulting cargo errors don't point at the cause.
 
+## Summary
+
+Once circom ran, the Caatinga ZK path (`zk init → zk build --embed-vk → zk prove → build → deploy → zk invoke`) was coherent, and its safety rails (dev-ceremony tracking, embedded VK warnings, artifact records) are thoughtful. Most of the time went to Windows support (#3–#5) and to building a BLS12-381-compatible hash (#10). Fixing #4 and pinning a Windows circom would remove most of the friction.
