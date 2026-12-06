@@ -148,3 +148,14 @@ export async function submitFailingVote({ source, goodArgs, badArgs }) {
     .build();
   tx.sign(keypair);
 
+  const sent = await server.sendTransaction(tx);
+  if (sent.status === "ERROR") return { hash: sent.hash, status: "REJECTED_BY_RPC" };
+  const final = await server.pollTransaction(sent.hash, { attempts: 30 });
+  let resultCode;
+  try {
+    resultCode = final.resultXdr.result().results()[0].tr().invokeHostFunctionResult().switch().name;
+  } catch {
+    /* not an InvokeHostFunction result */
+  }
+  return { hash: sent.hash, status: final.status, ledger: final.ledger, resultCode };
+}
