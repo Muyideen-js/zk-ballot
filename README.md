@@ -154,3 +154,18 @@ What the constraints enforce:
 
 **Size:** 2,938 non-linear constraints · 6,284 wires · proving key 3.9 MB · proving time ≈ 11–20 s on a laptop (snarkjs via `ctg zk prove`).
 
+## 🌵 One Poseidon, three places
+
+Caatinga and Soroban verify Groth16 on **BLS12-381**, but circomlib's Poseidon constants were generated for **BN254**, and reusing them over another field gives an unanalysed hash. zk-ballot uses the reference **Poseidon x⁵, t = 3, RF = 8, RP = 57** instance for the BLS12-381 scalar field. It's the Grain-LFSR instance that `soroban-env-host` tests its `poseidon_permutation` host function against.
+
+```mermaid
+flowchart TB
+    P["params/poseidon_bls12381_t3.json<br>MDS, 65×3 round constants, known-answer vector"]
+    P -->|scripts/gen-poseidon.mjs| CIR["circuits/lib/poseidon_bls12381.circom<br>inside the proof"]
+    P -->|scripts/gen-poseidon.mjs| RS["contracts/verifier/src/poseidon_params.rs<br>Soroban poseidon_permutation host fn"]
+    P -->|loaded at runtime| JS["scripts/lib/poseidon.mjs<br>commitments, tree, inputs"]
+    CIR & RS & JS --> KAT{{"same KAT output and<br>same Merkle root, checked in tests"}}
+```
+
+`Hₜ(a, b) = Poseidon([t, a, b])[1]`: the domain tag sits in the capacity lane (1 = leaf, 2 = node, 3 = nullifier), so a leaf, a node and a nullifier can never collide. The parameters' provenance is reproducible with [`scripts/extract-poseidon-params.mjs`](scripts/extract-poseidon-params.mjs).
+
