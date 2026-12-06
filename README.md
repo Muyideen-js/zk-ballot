@@ -363,3 +363,15 @@ Each row is defended by the proof or the contract, covered by an automated test,
 | Full run log | [`media/demo-run.log`](media/demo-run.log) |
 | Keys behind the deployment | [`.artifacts/zk/main/`](.artifacts/zk/main): proving key, verification key, circuit WASM, so you can prove against the live contract |
 
+## 💥 Anatomy of a forced on-ledger failure
+
+Soroban simulates every transaction before submission, so an invalid proof normally dies in preflight and never touches the ledger. To show the **contract itself** rejecting a bad ballot, with the network as witness, [`submitFailingVote`](scripts/lib/chain.mjs) does this:
+
+1. **Simulate a valid ballot.** This yields a footprint (the storage keys `cast_vote` reads and writes) and a resource budget.
+2. **Pad the budget**: instructions ×1.3, resource fee ×2.
+3. **Build a new transaction for the tampered ballot** on top of the valid ballot's `SorobanTransactionData`, so no second simulation can veto it.
+4. **Sign and submit.** Validators execute `cast_vote`, the pairing check fails, the contract returns `Error(Contract, #10)`, and the host traps.
+5. **Read the result from the ledger**: `txFailed`, with operation result `invokeHostFunctionTrapped`. The fee is charged and the tally is unchanged.
+
+The result is a permanent, publicly inspectable record of the verifier refusing a forged vote: [tx 0ed0bd59…575f, ledger 6114321](https://stellar.expert/explorer/testnet/tx/0ed0bd599e98c6097d86a98fe03239cb2660491a6a0ee0e2364b764a3a9b575f).
+
