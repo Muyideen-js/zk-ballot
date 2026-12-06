@@ -46,3 +46,26 @@ test("wrong secret is not a member", { skip }, async () => {
   await assert.rejects(witness({ ...honest(), secret: "12345" }));
 });
 
+test("wrong root is refused", { skip }, async () => {
+  const input = honest();
+  await assert.rejects(witness({ ...input, root: (BigInt(input.root) + 1n).toString() }));
+});
+
+test("tampered Merkle sibling is refused", { skip }, async () => {
+  const input = honest();
+  const pathElements = [...input.pathElements];
+  pathElements[3] = "7";
+  await assert.rejects(witness({ ...input, pathElements }));
+});
+
+test("path bits must be 0 or 1", { skip }, async () => {
+  const input = honest();
+  const pathIndices = [...input.pathIndices];
+  pathIndices[0] = "2";
+  await assert.rejects(witness({ ...input, pathIndices }));
+});
+
+test("choice must fit in 2 bits", { skip }, async () => {
+  await assert.rejects(witness({ ...honest(), choice: "4" }));
+  await assert.rejects(witness({ ...honest(), choice: (R - 1n).toString() }));
+});
