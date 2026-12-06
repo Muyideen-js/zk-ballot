@@ -91,3 +91,35 @@ export function txHash(output) {
   return /\b([0-9a-f]{64})\b/.exec(output)?.[1];
 }
 
+export function identitySecret(alias) {
+  return execFileSync("stellar", ["keys", "secret", alias], { encoding: "utf8" }).trim();
+}
+
+// ------------------------------------------------- forced on-ledger failure
+
+const scU256 = (v) => sdk.nativeToScVal(BigInt(v), { type: "u256" });
+const scU32 = (v) => sdk.nativeToScVal(Number(v), { type: "u32" });
+const scProof = (p) =>
+  sdk.xdr.ScVal.scvMap(
+    ["a", "b", "c"].map(
+      (k) =>
+        new sdk.xdr.ScMapEntry({
+          key: sdk.xdr.ScVal.scvSymbol(k),
+          val: sdk.xdr.ScVal.scvBytes(Buffer.from(p[k], "hex")),
+        }),
+    ),
+  );
+
+/**
+ * Submits `cast_vote(badArgs)` to the ledger even though preflight would refuse
+ * it: the footprint and resources are taken from simulating `goodArgs` (a valid
+ * ballot touching the same storage keys). The network then executes the
+ * contract, which rejects the proof, and the transaction is recorded as failed.
+ */
+export async function submitFailingVote({ source, goodArgs, badArgs }) {
+  const { rpcUrl, passphrase } = networkConfig();
+  const server = new sdk.rpc.Server(rpcUrl);
+  const keypair = sdk.Keypair.fromSecret(identitySecret(source));
+  const contract = new sdk.Contract(contractId());
+  const op = (a) => contract.call("cast_vote", scU32(a.poll_id), scU256(a.nullifier), scU32(a.choice), scProof(a.proof));
+
