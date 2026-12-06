@@ -22,3 +22,21 @@ import {
   txHash,
 } from "./lib/chain.mjs";
 
+const ADMIN = process.env.ADMIN ?? "zk-ballot-admin";
+const RELAYER = process.env.RELAYER ?? "zk-ballot-relayer";
+const EXPLORER = `https://stellar.expert/explorer/${NETWORK}`;
+
+const c = { dim: "\x1b[2m", green: "\x1b[32m", red: "\x1b[31m", bold: "\x1b[1m", cyan: "\x1b[36m", off: "\x1b[0m" };
+let failures = 0;
+const step = (t) => console.log(`\n${c.bold}${c.cyan}▶ ${t}${c.off}`);
+const info = (t) => console.log(`  ${c.dim}${t}${c.off}`);
+const pass = (t) => console.log(`  ${c.green}✔ ${t}${c.off}`);
+const fail = (t) => {
+  failures++;
+  console.log(`  ${c.red}✖ ${t}${c.off}`);
+};
+const short = (v) => {
+  const s = String(v);
+  return s.length > 20 ? `${s.slice(0, 8)}…${s.slice(-8)}` : s;
+};
+
