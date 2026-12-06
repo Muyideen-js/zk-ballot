@@ -256,3 +256,23 @@ fn embedded_verifier_returns_false_for_wrong_signals() {
     assert!(!client.verify_proof_embedded(&alice_proof(&env), &signals));
 }
 
+#[test]
+fn generic_verify_proof_matches_embedded_key() {
+    let env = Env::default();
+    let client = setup(&env, 3);
+    let (alpha, beta, gamma, delta, ic) = crate::vk::embedded_vk(&env);
+    let vk = VerificationKey { alpha, beta, gamma, delta, ic };
+    let good = Vec::from_array(
+        &env,
+        [
+            Fr::from_u256(u256(&env, &fx::BOB_NULLIFIER)),
+            Fr::from_u256(u256(&env, &fx::ROOT)),
+            Fr::from_u256(U256::from_u32(&env, fx::POLL_ID)),
+            Fr::from_u256(U256::from_u32(&env, fx::BOB_CHOICE)),
+        ],
+    );
+    assert!(client.verify_proof(&vk, &bob_proof(&env), &good));
+    let short = Vec::from_array(&env, [Fr::from_u256(U256::from_u32(&env, 1))]);
+    assert_rejected(client.try_verify_proof(&vk, &bob_proof(&env), &short), Groth16Error::MalformedVerifyingKey);
+}
+
