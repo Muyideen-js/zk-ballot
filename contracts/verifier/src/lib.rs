@@ -207,3 +207,21 @@ impl Groth16Verifier {
         Ok(index)
     }
 
+    /// Current root of the voter tree.
+    pub fn members_root(env: Env) -> U256 {
+        env.storage().instance().get(&DataKey::Root).unwrap()
+    }
+
+    /// Number of registered voters.
+    pub fn member_count(env: Env) -> u32 {
+        env.storage().instance().get(&DataKey::NextIndex).unwrap_or(0)
+    }
+
+    /// The Poseidon hash used by the circuit, exposed so clients can check that
+    /// their off-chain implementation agrees with the chain.
+    pub fn hash2(env: Env, tag: u32, a: U256, b: U256) -> Result<U256, Groth16Error> {
+        require_field_element(&env, &a)?;
+        require_field_element(&env, &b)?;
+        Ok(Poseidon::new(&env).hash2(tag, &a, &b))
+    }
+
