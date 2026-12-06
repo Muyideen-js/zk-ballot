@@ -240,3 +240,19 @@ fn rejects_voter_outside_the_poll_snapshot() {
     assert_rejected(res, Groth16Error::InvalidProof);
 }
 
+#[test]
+fn embedded_verifier_returns_false_for_wrong_signals() {
+    let env = Env::default();
+    let client = setup(&env, 3);
+    let signals = Vec::from_array(
+        &env,
+        [
+            Fr::from_u256(u256(&env, &fx::ALICE_NULLIFIER)),
+            Fr::from_u256(u256(&env, &fx::ROOT)),
+            Fr::from_u256(U256::from_u32(&env, fx::POLL_ID)),
+            Fr::from_u256(U256::from_u32(&env, 0)),
+        ],
+    );
+    assert!(!client.verify_proof_embedded(&alice_proof(&env), &signals));
+}
+
