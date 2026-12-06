@@ -29,3 +29,26 @@ Built, deployed and verified on-chain with **[Caatinga](https://github.com/Dione
 
 ---
 
+## The 20-second version
+
+| You are… | You get |
+|---|---|
+| **A voter** | Generate a secret on your own machine, get your commitment registered, then cast a ballot with a proof. Nobody, including the contract and the admin, can tell which registered voter you are. |
+| **An admin** | Register commitments, open polls, read tallies. You decide who's eligible, but you can't see who voted for what. |
+| **A cheater** | Change the vote after proving, corrupt the proof, vote without being listed, vote twice, sneak in `nullifier + r`: **each of these is rejected on-chain**, by tests and by a live testnet run. |
+
+```text
+  ✔ alice's proof with choice changed 1 → 2: rejected on-chain with InvalidProof
+  ✔ tampered proof (points swapped): rejected on-chain with InvalidProof
+  ✔ unregistered voter (fake Merkle root): rejected on-chain with InvalidProof
+  ✔ same tampered ballot forced onto the ledger: FAILED in ledger 6114321 (invokeHostFunctionTrapped)
+  ✔ cast_vote(alice, choice 1) via relayer
+  ✔ alice votes again (same nullifier): rejected on-chain with NullifierAlreadyUsed
+  ✔ alice's nullifier + r (same field element): rejected on-chain with NotAFieldElement
+  ✔ tally is [0, 2, 1]: 3 accepted ballots, every invalid one rejected
+All on-chain expectations met.
+```
+<sub>Real output of <code>npm run demo</code> against the deployed testnet verifier (<a href="media/demo-run.log">full log</a>).</sub>
+
+---
+
