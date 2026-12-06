@@ -205,3 +205,82 @@ flowchart TB
 
 </details>
 
+## ⚙️ Under the hood
+
+### Storage layout
+
+| Key | Storage | Value | Written by |
+|---|---|---|---|
+| `Admin` | instance | `Address` | constructor |
+| `NextIndex` | instance | `u32`, the number of leaves so far | `add_member` |
+| `Root` | instance | `U256`, current voter-tree root | `add_member` |
+| `Frontier` | instance | `Vec<U256>`, the left-most pending node per level | `add_member` |
+| `Zeros` | instance | `Vec<U256>`, empty-subtree roots: `zeros[0] = 0`, `zeros[i+1] = H₂(zeros[i], zeros[i])` | constructor |
+| `Poll(id)` | persistent | `{ root, num_options, tally: Vec<u32>, open }` | `create_poll`, `cast_vote`, `close_poll` |
+| `Nullifier(n)` | persistent | the `poll_id` it was spent in | `cast_vote` |
+
+The tree itself is never stored. An insert rewrites only three instance entries (`NextIndex`, `Frontier`, `Root`), whatever the size of the set, and costs exactly **10 calls to the Poseidon host function**.
+
+### The incremental Merkle tree
+
+```text
+insert(leaf) at index i:
+  cur = leaf
+  for level in 0..10:
+    if bit(i, level) == 0:   frontier[level] = cur;  cur = H₂(cur, zeros[level])   # we're a left child
+    else:                    cur = H₂(frontier[level], cur)                         # left sibling is waiting in the frontier
+  root = cur
+```
+
+This is the construction Tornado Cash and Semaphore use, computed entirely on-chain. Off-chain, [`scripts/lib/merkle.mjs`](scripts/lib/merkle.mjs) rebuilds the full tree from the `member_added` events to produce authentication paths. The test `on_chain_tree_root_matches_circuit_and_js` checks that both sides arrive at the same root.
+
+### Inside the circuit: one constraint per level for the left/right swap
+
+Choosing "am I the left or the right child?" without branching takes a single multiplication:
+
+```circom
+pathIndices[i] * (1 - pathIndices[i]) === 0;              // bit is boolean
+swap[i] <== pathIndices[i] * (pathElements[i] - cur[i]);  // 0, or (sibling − cur)
+hash(cur[i] + swap[i], pathElements[i] - swap[i]);        // (cur, sib) or (sib, cur)
+```
+
+With bit 0 this hashes `(cur, sibling)`. With bit 1 it hashes `(sibling, cur)`. The vote gets the same treatment: `choice` is decomposed into 2 boolean bits and recombined with `lc === choice`. That makes it a constrained public input rather than a free-floating one, so a relayer who edits it breaks the proof.
+
+### Verifying the proof
+
+`cast_vote` rebuilds the public inputs **itself**, in snarkjs order. Nothing about the root comes from the caller:
+
+```text
+signals = [ nullifier, polls[id].root, id, choice ]
+vk_x    = IC₀ + Σ signalsᵢ · ICᵢ₊₁                           (BLS12-381 G1 MSM, host fn)
+accept  ⇔ e(−A, B) · e(α, β) · e(vk_x, γ) · e(C, δ) = 1      (one multi-pairing, host fn)
+```
+
+The proof travels as raw curve points, encoded by [`scripts/lib/proof.mjs`](scripts/lib/proof.mjs):
+
+| Point | Group | Bytes | Layout |
+|---|---|---|---|
+| `A` | G1 | 96 | `x ‖ y`, big-endian |
+| `B` | G2 | 192 | `x.c1 ‖ x.c0 ‖ y.c1 ‖ y.c0` |
+| `C` | G1 | 96 | `x ‖ y` |
+
+A blob that isn't a valid curve point is refused by the host before any pairing runs (test `rejects_bytes_that_are_not_a_curve_point`).
+
+### The aliasing trap and why `NotAFieldElement` exists
+
+The BLS12-381 scalar field has order
+
+```text
+r = 0x73eda753299d7d483339d80809a1d80553bda402fffe5bfeffffffff00000001
+```
+
+A `U256` can hold values up to 2²⁵⁶, and `Fr::from_u256` **silently reduces mod r**. Without a check, `nullifier` and `nullifier + r` reach the pairing as the same field element, so the same proof verifies. They are different storage keys, though, so the double-vote check misses. Every caller-supplied `U256` (`nullifier`, `commitment`, `hash2` inputs) therefore goes through `require_field_element` before it is used. The demo attempts this attack live on testnet.
+
+### Events
+
+| Topic | Data | Emitted by |
+|---|---|---|
+| `member_added` | `commitment, index, root` | `add_member`: the off-chain tree is rebuilt from these |
+| `poll_created`, `poll_id` | `root, num_options` | `create_poll` |
+| `vote_cast`, `poll_id` | `nullifier, choice` | `cast_vote`: an indexer can recount any poll from events alone |
+
