@@ -75,3 +75,6 @@ A voter can prove how they voted (reveal `s`, or the witness), so vote buying an
 - Persistent entries (polls, nullifiers) are not TTL-extended by the contract. Archived entries are restored, not deleted, so a spent nullifier cannot be reused, but long-running polls should extend TTLs to keep fees predictable.
 - Security level: BLS12-381 gives roughly 117–120-bit security against the best known attacks. The Poseidon instance (x⁵, t=3, RF=8, RP=57) is the Poseidon paper's reference instance for a 255-bit field at 128-bit security.
 
+## Out of scope
+
+Key or wallet compromise of the admin or relayer accounts; Stellar consensus or RPC compromise; side channels on the voter's machine during proving; social-layer attacks on registration.
