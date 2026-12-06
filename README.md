@@ -432,3 +432,17 @@ npx ctg zk invoke main --embed-vk    --source zk-ballot-relayer
 
 </details>
 
+## 🧪 Tests
+
+| Suite | Count | What it proves |
+|---|---|---|
+| `test/poseidon.test.mjs` | 5 | Poseidon matches the reference KAT; field checks; domain separation; Merkle paths recompute the root |
+| `test/circuit.test.mjs` | 6 | Honest witness gives the expected nullifier; **wrong secret, wrong root, tampered sibling, non-boolean path bit and out-of-range choice cannot produce a witness** |
+| `contracts/verifier/src/test.rs` | 25 | Real proofs from `ctg zk prove`: acceptance and tallying, every rejection in the attack matrix, on-chain root = JS root, host Poseidon = reference KAT, admin auth, no-auth voting, upgrade rules |
+| `npm run demo` | 13 on-chain checks | The same story against the live testnet contract; exits non-zero on any miss |
+
+```bash
+npm test                 # JS + circuit + contract
+npm run test:contract    # just the Soroban suite
+```
+
