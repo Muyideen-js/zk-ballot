@@ -88,3 +88,48 @@ On-chain voting is transparent by default: every ballot is tied to an account, s
 
 Typical uses: DAO and community polls, student or union elections, grant-committee votes, anonymous feedback restricted to members.
 
+## 🧭 How a vote travels
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant V as Voter (laptop)
+    participant A as Admin
+    participant C as Soroban verifier
+    participant R as Relayer (any account)
+
+    V->>V: secret s = random field element (never leaves)
+    V->>A: commitment = H₁(s, 0)
+    A->>C: add_member(commitment)
+    C->>C: insert into Poseidon Merkle tree (host fn), new root
+    A->>C: create_poll(id, options)
+    C->>C: snapshot root for this poll
+    V->>V: ctg zk prove main → π, public [nullifier, root, id, choice]
+    V->>R: hand over (id, nullifier, choice, π)
+    R->>C: cast_vote(id, nullifier, choice, π), no voter signature
+    C->>C: checks: root from storage, nullifier below r and unused, choice in range
+    C->>C: Groth16 pairing check with embedded VK
+    C-->>R: ✔ counted (or Error(Contract, #n))
+```
+
+```mermaid
+flowchart LR
+    A[cast_vote] --> B{"poll exists<br>and open?"}
+    B -- no --> X1["PollNotFound / PollClosed"]
+    B -- yes --> C{"choice below options?"}
+    C -- no --> X2[InvalidChoice]
+    C -- yes --> D{"nullifier below r?"}
+    D -- no --> X3[NotAFieldElement]
+    D -- yes --> E{"nullifier unused?"}
+    E -- no --> X4[NullifierAlreadyUsed]
+    E -- yes --> F{"pairing check<br>with stored root"}
+    F -- no --> X5[InvalidProof]
+    F -- yes --> G["store nullifier<br>tally += 1<br>emit vote_cast"]
+    style G fill:#3FA37A,color:#fff
+    style X1 fill:#E2364F,color:#fff
+    style X2 fill:#E2364F,color:#fff
+    style X3 fill:#E2364F,color:#fff
+    style X4 fill:#E2364F,color:#fff
+    style X5 fill:#E2364F,color:#fff
+```
+
