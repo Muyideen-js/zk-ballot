@@ -375,3 +375,21 @@ impl Groth16Verifier {
     }
 }
 
+fn fr_modulus(env: &Env) -> U256 {
+    U256::from_be_bytes(env, &Bytes::from_array(env, &FR_MODULUS_BE))
+}
+
+fn require_field_element(env: &Env, value: &U256) -> Result<(), Groth16Error> {
+    if *value >= fr_modulus(env) {
+        return Err(Groth16Error::NotAFieldElement);
+    }
+    Ok(())
+}
+
+/// Poseidon (x^5, t=3, RF=8, RP=57) over BLS12-381 Fr via the host function.
+struct Poseidon {
+    env: Env,
+    mds: Vec<Vec<U256>>,
+    rc: Vec<Vec<U256>>,
+}
+
