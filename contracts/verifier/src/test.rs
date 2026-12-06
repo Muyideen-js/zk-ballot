@@ -178,3 +178,26 @@ fn rejects_tampered_proof_points() {
     assert_rejected(client.try_cast_vote(&fx::POLL_ID, &n, &fx::ALICE_CHOICE, &neg), Groth16Error::InvalidProof);
 }
 
+#[test]
+fn rejects_bytes_that_are_not_a_curve_point() {
+    let env = Env::default();
+    let client = setup(&env, 3);
+    let mut a = fx::ALICE_PROOF_A;
+    a[95] ^= 1; // flip one bit of y: off the curve, the host refuses it
+    let bad = proof(&env, &a, &fx::ALICE_PROOF_B, &fx::ALICE_PROOF_C);
+    let res = client.try_cast_vote(&fx::POLL_ID, &u256(&env, &fx::ALICE_NULLIFIER), &fx::ALICE_CHOICE, &bad);
+    assert!(res.is_err());
+    assert_eq!(client.tally(&fx::POLL_ID), Vec::from_array(&env, [0u32, 0, 0]));
+}
+
+#[test]
+fn rejects_double_vote() {
+    let env = Env::default();
+    let client = setup(&env, 3);
+    let n = u256(&env, &fx::ALICE_NULLIFIER);
+    client.cast_vote(&fx::POLL_ID, &n, &fx::ALICE_CHOICE, &alice_proof(&env));
+    let res = client.try_cast_vote(&fx::POLL_ID, &n, &fx::ALICE_CHOICE, &alice_proof(&env));
+    assert_rejected(res, Groth16Error::NullifierAlreadyUsed);
+    assert_eq!(client.tally(&fx::POLL_ID), Vec::from_array(&env, [0u32, 0, 1]));
+}
+
