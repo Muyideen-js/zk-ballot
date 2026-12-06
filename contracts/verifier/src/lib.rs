@@ -22,3 +22,22 @@ use soroban_sdk::{
     vec, Address, Bytes, BytesN, Env, Symbol, Vec, U256,
 };
 
+mod poseidon_params;
+mod vk;
+
+/// Depth of the voter tree: 2^10 = 1024 voters. Must match circuits/main.circom.
+pub const TREE_DEPTH: u32 = 10;
+/// The circuit range-checks `choice` to 2 bits.
+pub const MAX_OPTIONS: u32 = 4;
+
+/// Domain tags in the Poseidon capacity lane. Must match scripts/lib/poseidon.mjs.
+pub const TAG_LEAF: u32 = 1;
+pub const TAG_NODE: u32 = 2;
+pub const TAG_NULLIFIER: u32 = 3;
+
+/// BLS12-381 scalar field modulus r, big-endian.
+const FR_MODULUS_BE: [u8; 32] = [
+    0x73, 0xed, 0xa7, 0x53, 0x29, 0x9d, 0x7d, 0x48, 0x33, 0x39, 0xd8, 0x08, 0x09, 0xa1, 0xd8, 0x05,
+    0x53, 0xbd, 0xa4, 0x02, 0xff, 0xfe, 0x5b, 0xfe, 0xff, 0xff, 0xff, 0xff, 0x00, 0x00, 0x00, 0x01,
+];
+
