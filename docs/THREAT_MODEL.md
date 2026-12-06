@@ -32,3 +32,46 @@ Soroban's `Bls12381Fr::from(U256)` silently reduces values modulo `r`. Without a
 
 The same Poseidon instance runs in three places: the circuit, the JS client, and the contract (Soroban `poseidon_permutation` host function). A mismatch would let the on-chain tree and the proven tree diverge. All three are generated from one parameter file and checked against the reference known-answer vector (`[0,1,2]` → `0x28ce…a78a, 0x51f3…ddc4, 0x3b2b…f79a`). The contract test `on_chain_tree_root_matches_circuit_and_js` and the demo's root comparison check that they agree end to end.
 
+## Assumptions and limitations
+
+### 1. Trusted setup (critical)
+
+`ctg zk build` runs Caatinga's **single-party development ceremony** (local powers-of-tau plus one Groth16 phase-2 contribution). Whoever ran it could have kept the toxic waste and could **forge proofs for any public inputs**: unlimited votes with fresh nullifiers, for any choice, without being registered. The deployed testnet verifier is a demo and must be treated that way. Production requires a multi-party ceremony (`ctg zk import-ceremony`), where one honest participant is enough. Caatinga blocks mainnet deploys of dev-ceremony verifiers unless forced with `--allow-dev-ceremony`.
+
+### 2. The admin is trusted for eligibility and upgrades
+
+- The proof shows membership in the admin's list, not personhood. Sybil resistance (one commitment per human) depends on the admin's off-chain registration process.
+- The admin can register extra commitments it controls (ballot stuffing). This is visible on-chain (`member_added` events, `member_count`) but not attributable to fake identities.
+- The admin can `upgrade` the contract (kept from Caatinga's template) and so change any rule. Production should drop `upgrade` or put it behind a timelock or multisig.
+- The admin can close a poll early; there are no on-chain deadlines.
+
+### 3. Anonymity is bounded by the anonymity set and by metadata
+
+- The anonymity set is the set of voters registered when the poll was created (3 in the demo). With small sets, or when everyone votes the same way, the public tally itself leaks individual votes.
+- The proof hides the voter, not the transaction. The submitting account, IP address seen by the RPC node, and timing are outside the proof. Submit through a shared relayer (as the demo does), or from a fresh account funded without a link to the voter.
+- Registration links a person to a commitment (the admin knows who registered `commitment_i`). Ballots cannot be linked back to commitments.
+
+### 4. Voter key management
+
+- Losing `s` means the voter cannot vote; there is no recovery.
+- **Leaking `s` is retroactive.** Anyone who learns `s` can compute `H₃(s, poll_id)` for every past poll and so identify that voter's past ballots, and can vote in any open poll the voter has not voted in yet.
+- The demo stores secrets unencrypted in `.ballot/` (gitignored). A real client needs wallet-grade storage.
+
+### 5. No receipt-freeness, no coercion resistance
+
+A voter can prove how they voted (reveal `s`, or the witness), so vote buying and coercion are not prevented. That would need designs like MACI with a coordinator key.
+
+### 6. Liveness and censorship
+
+- Anyone can submit invalid proofs; they cost the submitter fees and change no state. A rejected call is atomic; tests check that the tally and nullifier set are unchanged after rejections.
+- A relayer can censor a ballot. The voter can then submit it from any account, at some cost to metadata privacy.
+- A front-runner who copies a pending ballot only gets it counted as the voter intended.
+
+### 7. Implementation scope
+
+- The circuit and contract have **not been audited** or formally verified. Coverage: 11 JS/circuit tests (including constraint refusals for wrong secret, wrong root, tampered sibling, non-boolean path bits, out-of-range choice), 25 contract tests with real proofs, and the testnet end-to-end demo.
+- Tree depth is fixed at 10 (1,024 voters) and choices at 2 bits (≤ 4 options); changing either needs a new circuit and trusted setup.
+- On Windows the circuit was compiled with circom 2.2.3 (WASM build from the `circom2` npm package), which Caatinga does not checksum-verify. On Linux/macOS Caatinga uses its pinned, checksummed circom 2.1.9.
+- Persistent entries (polls, nullifiers) are not TTL-extended by the contract. Archived entries are restored, not deleted, so a spent nullifier cannot be reused, but long-running polls should extend TTLs to keep fees predictable.
+- Security level: BLS12-381 gives roughly 117–120-bit security against the best known attacks. The Poseidon instance (x⁵, t=3, RF=8, RP=57) is the Poseidon paper's reference instance for a 255-bit field at 128-bit security.
+
