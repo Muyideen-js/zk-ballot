@@ -49,3 +49,29 @@ if (stills) {
   process.exit(0);
 }
 
+const from = Number(arg("from", 0));
+const to = Number(arg("to", DURATION));
+const out = path.resolve(here, arg("out", "../media/zk-ballot-demo.mp4"));
+mkdirSync(path.dirname(out), { recursive: true });
+const ff = spawn(
+  ffmpeg.path,
+  ["-y", "-f", "image2pipe", "-framerate", String(FPS), "-c:v", "mjpeg", "-i", "-",
+   "-c:v", "libx264", "-preset", "slow", "-crf", "20", "-pix_fmt", "yuv420p",
+   "-movflags", "+faststart", out],
+  { stdio: ["pipe", "ignore", "inherit"] },
+);
+const frames = Math.round((to - from) * FPS);
+const t0 = Date.now();
+for (let i = 0; i < frames; i++) {
+  await page.evaluate((t) => window.seek(t), from + i / FPS);
+  const buf = await page.screenshot({ type: "jpeg", quality: 93, optimizeForSpeed: true });
+  if (!ff.stdin.write(buf)) await new Promise((r) => ff.stdin.once("drain", r));
+  if (i % (FPS * 5) === 0) {
+    const el = (Date.now() - t0) / 1000;
+    process.stdout.write(`\rframe ${i}/${frames}  ${(from + i / FPS).toFixed(0)}s  eta ${Math.round((el / (i + 1)) * (frames - i))}s   `);
+  }
+}
+ff.stdin.end();
+await new Promise((r) => ff.on("close", r));
+await browser.close();
+console.log(`\nwrote ${out}`);
