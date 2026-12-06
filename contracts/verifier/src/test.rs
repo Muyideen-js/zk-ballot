@@ -201,3 +201,17 @@ fn rejects_double_vote() {
     assert_eq!(client.tally(&fx::POLL_ID), Vec::from_array(&env, [0u32, 0, 1]));
 }
 
+#[test]
+fn rejects_nullifier_aliased_by_field_modulus() {
+    // nullifier + r reduces to the same field element: without the range check
+    // it would verify again under a fresh storage key (double vote).
+    let env = Env::default();
+    let client = setup(&env, 3);
+    let n = u256(&env, &fx::ALICE_NULLIFIER);
+    client.cast_vote(&fx::POLL_ID, &n, &fx::ALICE_CHOICE, &alice_proof(&env));
+    let r = U256::from_be_bytes(&env, &Bytes::from_array(&env, &crate::FR_MODULUS_BE));
+    let aliased = n.add(&r);
+    let res = client.try_cast_vote(&fx::POLL_ID, &aliased, &fx::ALICE_CHOICE, &alice_proof(&env));
+    assert_rejected(res, Groth16Error::NotAFieldElement);
+}
+
