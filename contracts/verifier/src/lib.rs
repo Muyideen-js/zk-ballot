@@ -59,3 +59,19 @@ pub enum Groth16Error {
     EmptyTree = 11,
 }
 
+#[derive(Clone)]
+#[contracttype]
+enum DataKey {
+    Admin,
+    /// Number of leaves inserted so far.
+    NextIndex,
+    /// Current root of the voter tree.
+    Root,
+    /// Left-most non-empty node per level (the incremental-tree frontier).
+    Frontier,
+    /// Roots of empty subtrees per height, `zeros[0] = 0`.
+    Zeros,
+    Poll(u32),
+    Nullifier(U256),
+}
+
