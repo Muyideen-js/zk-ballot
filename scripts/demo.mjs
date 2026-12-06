@@ -40,3 +40,30 @@ const short = (v) => {
   return s.length > 20 ? `${s.slice(0, 8)}…${s.slice(-8)}` : s;
 };
 
+function expectOk(label, res) {
+  if (res.ok) {
+    const h = txHash(res.output);
+    pass(`${label}${h ? `  ${c.dim}${EXPLORER}/tx/${h}${c.off}` : ""}`);
+  } else {
+    fail(`${label} failed:\n${res.output}`);
+  }
+  return res;
+}
+
+function expectRejected(label, res, expected) {
+  if (res.ok) return fail(`${label}: ACCEPTED, expected rejection (${expected})`);
+  if (res.contractError === expected) return pass(`${label}: rejected on-chain with ${expected}`);
+  fail(`${label}: rejected with ${res.contractError ?? "unknown error"}, expected ${expected}\n${res.output}`);
+}
+
+function ballotArgs(pollId, publicSignals, proof, overrides = {}) {
+  const p = proofBytes(proof);
+  return {
+    poll_id: pollId,
+    nullifier: publicSignals[0],
+    choice: Number(publicSignals[3]),
+    proof: { a: p.a.toString("hex"), b: p.b.toString("hex"), c: p.c.toString("hex") },
+    ...overrides,
+  };
+}
+
