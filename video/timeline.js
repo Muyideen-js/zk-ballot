@@ -368,3 +368,24 @@
   riseIn("#o2", 173.5, 1.0);
   riseIn("#o3", 174.0, 1.0);
 
+  // ---------------------------------------------------------------- driver
+  function seek(t) {
+    for (const [el, tracks] of byEl) applyEl(el, tracks, t);
+    for (const fn of hooks) fn(t);
+  }
+  window.DURATION = DURATION;
+  window.seek = seek;
+  seek(0);
+
+  const params = new URLSearchParams(location.search);
+  if (!params.has("render")) {
+    const from = Number(params.get("t") ?? 0);
+    const t0 = performance.now();
+    const loop = (now) => {
+      const t = from + (now - t0) / 1000;
+      seek(t % DURATION);
+      requestAnimationFrame(loop);
+    };
+    requestAnimationFrame(loop);
+  }
+})();
