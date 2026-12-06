@@ -485,3 +485,18 @@ docs/                                 threat model, friction log, video script
 caatinga.config.ts, caatinga.artifacts.json
 ```
 
+## 🔧 The Caatinga workflow
+
+```mermaid
+flowchart LR
+    I["ctg zk init caatinga --minimal"] --> B["ctg zk build main --embed-vk"]
+    B --> P["ctg zk prove main"]
+    B --> CB["ctg build verifier"]
+    CB --> D["ctg deploy verifier"]
+    P --> ZI["ctg zk invoke main --embed-vk"]
+    D --> ZI
+    D --> RI["ctg invoke / ctg read"]
+```
+
+No alternative toolchain was needed. The only substitution was the circom binary on Windows, via Caatinga's own `CAATINGA_CIRCOM` hook. Everything that hurt is in the **[friction log](docs/FRICTION_LOG.md)** (18 entries, each with a workaround and a suggested fix).
+
