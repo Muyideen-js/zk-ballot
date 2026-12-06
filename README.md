@@ -335,3 +335,20 @@ Caatinga's starter verifier takes public signals as an argument. `cast_vote` bui
 
 </details>
 
+## 🛡 Attack matrix
+
+Each row is defended by the proof or the contract, covered by an automated test, and, where marked, shown failing against the live testnet contract.
+
+| Attack | Defence | Contract test | Live on testnet |
+|---|---|---|---|
+| Change the vote after proving | `choice` is a constrained public input | `rejects_vote_with_changed_choice` | ✅ InvalidProof |
+| Corrupt or forge the proof | Groth16 pairing check | `rejects_tampered_proof_points`, `rejects_bytes_that_are_not_a_curve_point` | ✅ InvalidProof |
+| Vote without being registered | Root read from storage, not from the caller | `rejects_voter_outside_the_poll_snapshot` | ✅ InvalidProof (Mallory's fake tree) |
+| Vote twice | Nullifier set | `rejects_double_vote` | ✅ NullifierAlreadyUsed |
+| Reuse a ballot via `nullifier + r` | Canonical-field check | `rejects_nullifier_aliased_by_field_modulus` | ✅ NotAFieldElement |
+| Reuse a ballot in another poll | `pollId` in the proof and the nullifier | `rejects_proof_replayed_in_another_poll` | |
+| Pair a proof with someone else's nullifier | Nullifier is a public signal | `rejects_proof_paired_with_another_nullifier` | |
+| Vote outside the poll's options | `choice < options` | `rejects_choice_outside_poll_options` | |
+| Register voters or open polls without being admin | `require_auth` | `admin_actions_require_admin_auth` | |
+| Push an invalid ballot past preflight | The contract executes on-ledger and traps | | ✅ [failed tx](https://stellar.expert/explorer/testnet/tx/0ed0bd599e98c6097d86a98fe03239cb2660491a6a0ee0e2364b764a3a9b575f) |
+
