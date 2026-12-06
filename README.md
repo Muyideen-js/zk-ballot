@@ -446,3 +446,14 @@ npm test                 # JS + circuit + contract
 npm run test:contract    # just the Soroban suite
 ```
 
+## 🎬 The demo film
+
+[`media/zk-ballot-demo.mp4`](media/zk-ballot-demo.mp4) (1080p, 2:58) is rendered from code, not screen-captured. [`video/stage.html`](video/stage.html) is a single-page stage, and [`video/timeline.js`](video/timeline.js) drives every element as a pure function of time with damped-spring easing. [`video/render.mjs`](video/render.mjs) seeks each frame in headless Chrome and pipes it into ffmpeg, so every frame is computed exactly and playback stays smooth. The live-testnet scene replays the real `npm run demo` output from [`media/demo-run.log`](media/demo-run.log).
+
+```bash
+cd video && npm install
+node build-data.mjs               # demo-run.log → data.js
+node render.mjs                   # → ../media/zk-ballot-demo.mp4
+node render.mjs --stills 9,38,151 # review frames
+```
+
