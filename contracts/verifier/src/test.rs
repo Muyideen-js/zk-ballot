@@ -276,3 +276,24 @@ fn generic_verify_proof_matches_embedded_key() {
     assert_rejected(client.try_verify_proof(&vk, &bob_proof(&env), &short), Groth16Error::MalformedVerifyingKey);
 }
 
+// ------------------------------------------------------ poll rules
+
+#[test]
+fn rejects_choice_outside_poll_options() {
+    // Alice voted option 2 but the poll only has options 0 and 1.
+    let env = Env::default();
+    let client = setup(&env, 2);
+    let res = client.try_cast_vote(&fx::POLL_ID, &u256(&env, &fx::ALICE_NULLIFIER), &fx::ALICE_CHOICE, &alice_proof(&env));
+    assert_rejected(res, Groth16Error::InvalidChoice);
+}
+
+#[test]
+fn rejects_votes_on_closed_or_unknown_polls() {
+    let env = Env::default();
+    let client = setup(&env, 3);
+    let n = u256(&env, &fx::ALICE_NULLIFIER);
+    assert_rejected(client.try_cast_vote(&99, &n, &0, &alice_proof(&env)), Groth16Error::PollNotFound);
+    client.close_poll(&fx::POLL_ID);
+    assert_rejected(client.try_cast_vote(&fx::POLL_ID, &n, &fx::ALICE_CHOICE, &alice_proof(&env)), Groth16Error::PollClosed);
+}
+
