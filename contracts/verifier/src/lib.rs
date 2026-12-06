@@ -41,3 +41,21 @@ const FR_MODULUS_BE: [u8; 32] = [
     0x53, 0xbd, 0xa4, 0x02, 0xff, 0xfe, 0x5b, 0xfe, 0xff, 0xff, 0xff, 0xff, 0x00, 0x00, 0x00, 0x01,
 ];
 
+#[contracterror]
+#[derive(Copy, Clone, Debug, Eq, PartialEq, PartialOrd, Ord)]
+#[repr(u32)]
+pub enum Groth16Error {
+    MalformedVerifyingKey = 0,
+    AdminNotSet = 1,
+    TreeFull = 2,
+    NotAFieldElement = 3,
+    PollExists = 4,
+    PollNotFound = 5,
+    PollClosed = 6,
+    InvalidOptionCount = 7,
+    InvalidChoice = 8,
+    NullifierAlreadyUsed = 9,
+    InvalidProof = 10,
+    EmptyTree = 11,
+}
+
