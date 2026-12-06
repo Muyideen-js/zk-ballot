@@ -123,3 +123,28 @@ export async function submitFailingVote({ source, goodArgs, badArgs }) {
   const contract = new sdk.Contract(contractId());
   const op = (a) => contract.call("cast_vote", scU32(a.poll_id), scU256(a.nullifier), scU32(a.choice), scProof(a.proof));
 
+  const account = await server.getAccount(keypair.publicKey());
+  const simTx = new sdk.TransactionBuilder(account, { fee: "100", networkPassphrase: passphrase })
+    .addOperation(op(goodArgs))
+    .setTimeout(60)
+    .build();
+  const sim = await server.simulateTransaction(simTx);
+  if (sdk.rpc.Api.isSimulationError(sim)) throw new Error(`simulation of the valid ballot failed: ${sim.error}`);
+
+  const data = sim.transactionData.build();
+  const res = data.resources();
+  res.instructions(Math.ceil(res.instructions() * 1.3));
+  const resourceFee = BigInt(sim.minResourceFee) * 2n;
+  data.resourceFee(new sdk.xdr.Int64(resourceFee));
+
+  const fresh = await server.getAccount(keypair.publicKey());
+  const tx = new sdk.TransactionBuilder(fresh, {
+    fee: (resourceFee + 100n).toString(),
+    networkPassphrase: passphrase,
+  })
+    .addOperation(op(badArgs))
+    .setSorobanData(data)
+    .setTimeout(60)
+    .build();
+  tx.sign(keypair);
+
