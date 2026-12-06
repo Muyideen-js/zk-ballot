@@ -112,3 +112,28 @@ fn valid_votes_are_accepted_and_tallied() {
     assert!(client.is_nullifier_used(&u256(&env, &fx::BOB_NULLIFIER)));
 }
 
+#[test]
+fn members_added_after_poll_do_not_invalidate_its_proofs() {
+    let env = Env::default();
+    let client = setup(&env, 3);
+    client.add_member(&U256::from_u32(&env, 999));
+    assert_ne!(client.members_root(), u256(&env, &fx::ROOT));
+    client.cast_vote(&fx::POLL_ID, &u256(&env, &fx::ALICE_NULLIFIER), &fx::ALICE_CHOICE, &alice_proof(&env));
+}
+
+#[test]
+fn embedded_verifier_returns_true_for_valid_signals() {
+    let env = Env::default();
+    let client = setup(&env, 3);
+    let signals = Vec::from_array(
+        &env,
+        [
+            Fr::from_u256(u256(&env, &fx::ALICE_NULLIFIER)),
+            Fr::from_u256(u256(&env, &fx::ROOT)),
+            Fr::from_u256(U256::from_u32(&env, fx::POLL_ID)),
+            Fr::from_u256(U256::from_u32(&env, fx::ALICE_CHOICE)),
+        ],
+    );
+    assert!(client.verify_proof_embedded(&alice_proof(&env), &signals));
+}
+
