@@ -225,3 +225,29 @@ impl Groth16Verifier {
         Ok(Poseidon::new(&env).hash2(tag, &a, &b))
     }
 
+    // ------------------------------------------------------------------- polls
+
+    /// Opens a poll over the current voter set. Admin only.
+    pub fn create_poll(env: Env, poll_id: u32, num_options: u32) -> Result<U256, Groth16Error> {
+        Self::admin(env.clone())?.require_auth();
+        if !(2..=MAX_OPTIONS).contains(&num_options) {
+            return Err(Groth16Error::InvalidOptionCount);
+        }
+        if Self::member_count(env.clone()) == 0 {
+            return Err(Groth16Error::EmptyTree);
+        }
+        let key = DataKey::Poll(poll_id);
+        if env.storage().persistent().has(&key) {
+            return Err(Groth16Error::PollExists);
+        }
+        let root = Self::members_root(env.clone());
+        let mut tally = Vec::new(&env);
+        for _ in 0..num_options {
+            tally.push_back(0u32);
+        }
+        let poll = Poll { root: root.clone(), num_options, tally, open: true };
+        env.storage().persistent().set(&key, &poll);
+        PollCreated { poll_id, root: root.clone(), num_options }.publish(&env);
+        Ok(root)
+    }
+
