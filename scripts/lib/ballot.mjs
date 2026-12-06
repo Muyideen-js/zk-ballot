@@ -17,3 +17,44 @@ export function randomSecret() {
   return BigInt("0x" + randomBytes(64).toString("hex")) % R;
 }
 
+const voterFile = (name) => path.join(STATE_DIR, "voters", `${name}.json`);
+
+export function loadOrCreateVoter(name) {
+  const file = voterFile(name);
+  if (existsSync(file)) return readVoter(name);
+  mkdirSync(path.dirname(file), { recursive: true });
+  const secret = randomSecret();
+  const voter = { name, secret: secret.toString(), commitment: commitment(secret).toString() };
+  writeFileSync(file, JSON.stringify(voter, null, 2) + "\n");
+  return { name, secret, commitment: BigInt(voter.commitment) };
+}
+
+export function readVoter(name) {
+  const v = JSON.parse(readFileSync(voterFile(name), "utf8"));
+  return { name: v.name, secret: BigInt(v.secret), commitment: BigInt(v.commitment) };
+}
+
+/**
+ * Builds the private + public inputs for circuits/main.circom.
+ * `members` is the ordered list of registered commitments (the voter tree).
+ */
+export function buildBallotInput({ secret, members, pollId, choice }) {
+  const leaf = commitment(secret);
+  const index = members.findIndex((m) => BigInt(m) === leaf);
+  if (index < 0) throw new Error("this voter's commitment is not in the member list");
+  const { pathElements, pathIndices, root } = pathOf(members, index);
+  return {
+    input: {
+      secret: secret.toString(),
+      pathElements: pathElements.map(String),
+      pathIndices: pathIndices.map(String),
+      root: root.toString(),
+      pollId: String(pollId),
+      choice: String(choice),
+    },
+    expectedPublic: [nullifier(secret, pollId), root, BigInt(pollId), BigInt(choice)].map(String),
+    leafIndex: index,
+  };
+}
+
+export { rootOf, commitment, nullifier };
