@@ -23,3 +23,33 @@ const MDS = PARAMS.mds.map((row) => row.map(BigInt));
 const RC = PARAMS.roundConstants.map((row) => row.map(BigInt));
 const HALF_F = PARAMS.roundsF / 2;
 
+export const mod = (x) => ((x % R) + R) % R;
+const pow5 = (x) => {
+  const x2 = (x * x) % R;
+  return (((x2 * x2) % R) * x) % R;
+};
+
+/** Raw permutation on a 3-element state. Inputs must already be field elements. */
+export function permute(state) {
+  if (state.length !== 3) throw new Error("Poseidon t=3 needs exactly 3 inputs");
+  let s = state.map((x) => {
+    const v = BigInt(x);
+    if (v < 0n || v >= R) throw new Error(`not a field element: ${v}`);
+    return v;
+  });
+  const rounds = PARAMS.roundsF + PARAMS.roundsP;
+  for (let r = 0; r < rounds; r++) {
+    s = s.map((x, i) => (x + RC[r][i]) % R);
+    const full = r < HALF_F || r >= HALF_F + PARAMS.roundsP;
+    s = full ? s.map(pow5) : [pow5(s[0]), s[1], s[2]];
+    s = MDS.map((row) => row.reduce((acc, m, j) => (acc + m * s[j]) % R, 0n));
+  }
+  return s;
+}
+
+// Domain tags live in the capacity element (state[0]); the two inputs fill the
+// rate (state[1], state[2]); the digest is the first rate element (state[1]).
+// Distinct tags keep a leaf, an inner node and a nullifier from ever colliding
+// across roles even when the inputs are equal.
+export const TAG = Object.freeze({ LEAF: 1n, NODE: 2n, NULLIFIER: 3n });
+
