@@ -97,3 +97,18 @@ fn empty_tree_root_is_zero_chain() {
     assert_eq!(client.members_root(), z);
 }
 
+// ------------------------------------------------------------- happy path
+
+#[test]
+fn valid_votes_are_accepted_and_tallied() {
+    let env = Env::default();
+    let client = setup(&env, 3);
+
+    client.cast_vote(&fx::POLL_ID, &u256(&env, &fx::ALICE_NULLIFIER), &fx::ALICE_CHOICE, &alice_proof(&env));
+    client.cast_vote(&fx::POLL_ID, &u256(&env, &fx::BOB_NULLIFIER), &fx::BOB_CHOICE, &bob_proof(&env));
+
+    assert_eq!(client.tally(&fx::POLL_ID), Vec::from_array(&env, [1u32, 0, 1]));
+    assert!(client.is_nullifier_used(&u256(&env, &fx::ALICE_NULLIFIER)));
+    assert!(client.is_nullifier_used(&u256(&env, &fx::BOB_NULLIFIER)));
+}
+
