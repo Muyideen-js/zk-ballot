@@ -169,3 +169,39 @@ flowchart TB
 
 `Hₜ(a, b) = Poseidon([t, a, b])[1]`: the domain tag sits in the capacity lane (1 = leaf, 2 = node, 3 = nullifier), so a leaf, a node and a nullifier can never collide. The parameters' provenance is reproducible with [`scripts/extract-poseidon-params.mjs`](scripts/extract-poseidon-params.mjs).
 
+## 📜 The contract
+
+[`contracts/verifier/src/lib.rs`](contracts/verifier/src/lib.rs) extends Caatinga's zk-starter Groth16 verifier with an **on-chain incremental Poseidon Merkle tree** (only the frontier is stored), polls, nullifiers and tallies. The verification key is compiled in by `ctg zk build main --embed-vk`, so the contract accepts proofs for this circuit only.
+
+| Function | Who | Notes |
+|---|---|---|
+| `__constructor(admin)` | deploy | Computes the empty-tree zero chain with on-chain Poseidon |
+| `add_member(commitment) → u32` | admin | Appends a leaf with 10 host Poseidon calls; returns the index |
+| `members_root()`, `member_count()` | anyone | |
+| `hash2(tag, a, b) → U256` | anyone | The circuit's hash, so clients can cross-check |
+| `create_poll(poll_id, options) → root` | admin | 2–4 options; snapshots the root |
+| `cast_vote(poll_id, nullifier, choice, proof)` | **anyone, no auth** | The whole point |
+| `close_poll`, `get_poll`, `tally`, `is_nullifier_used` | admin / anyone | |
+| `verify_proof`, `verify_proof_embedded` | anyone | Caatinga entrypoints, used by `ctg zk invoke` |
+| `upgrade(wasm_hash)` | admin | Caatinga in-place upgrade |
+
+<details>
+<summary><b>Error codes</b></summary>
+
+| # | Error | When |
+|---|---|---|
+| 0 | `MalformedVerifyingKey` | public-signal count ≠ VK inputs |
+| 1 | `AdminNotSet` | admin missing |
+| 2 | `TreeFull` | 1,024 members reached |
+| 3 | `NotAFieldElement` | a U256 ≥ r (aliasing defence) |
+| 4 | `PollExists` | poll id reused |
+| 5 | `PollNotFound` | unknown poll |
+| 6 | `PollClosed` | poll closed |
+| 7 | `InvalidOptionCount` | options outside 2–4 |
+| 8 | `InvalidChoice` | choice ≥ options |
+| 9 | `NullifierAlreadyUsed` | double vote |
+| 10 | `InvalidProof` | pairing check failed |
+| 11 | `EmptyTree` | poll over an empty voter set |
+
+</details>
+
