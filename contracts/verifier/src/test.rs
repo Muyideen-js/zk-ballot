@@ -158,3 +158,23 @@ fn rejects_proof_paired_with_another_nullifier() {
     assert_rejected(res, Groth16Error::InvalidProof);
 }
 
+#[test]
+fn rejects_tampered_proof_points() {
+    let env = Env::default();
+    let client = setup(&env, 3);
+    let n = u256(&env, &fx::ALICE_NULLIFIER);
+
+    // A and C swapped: both still valid curve points, but not a proof.
+    let swapped = proof(&env, &fx::ALICE_PROOF_C, &fx::ALICE_PROOF_B, &fx::ALICE_PROOF_A);
+    assert_rejected(client.try_cast_vote(&fx::POLL_ID, &n, &fx::ALICE_CHOICE, &swapped), Groth16Error::InvalidProof);
+
+    // Mixing pieces of two valid proofs.
+    let mixed = proof(&env, &fx::ALICE_PROOF_A, &fx::BOB_PROOF_B, &fx::ALICE_PROOF_C);
+    assert_rejected(client.try_cast_vote(&fx::POLL_ID, &n, &fx::ALICE_CHOICE, &mixed), Groth16Error::InvalidProof);
+
+    // Negated A (-A is on the curve): pairing check fails.
+    let mut neg = alice_proof(&env);
+    neg.a = -neg.a;
+    assert_rejected(client.try_cast_vote(&fx::POLL_ID, &n, &fx::ALICE_CHOICE, &neg), Groth16Error::InvalidProof);
+}
+
