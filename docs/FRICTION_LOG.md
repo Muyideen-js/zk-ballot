@@ -53,3 +53,22 @@ The dev powers-of-tau (2^14) dominates: `powersoftau prepare phase2` ran ~11 min
 
 **12. 🟡 Version warning noise.** Every command prints `Stellar CLI 30.0.1 is newer than the last-tested 28.0.0` twice.
 
+## Invoking
+
+**13. 🟠 `ctg invoke` mistakes numbers for identity aliases.**
+`ctg invoke verifier.add_member -- --commitment 4883…9640` (a `U256`) fails with `CAATINGA_ADDRESS_ALIAS_UNRESOLVED: Method arg "commitment" looks like a CLI identity alias`.
+*Workaround:* `--no-resolve-aliases`.
+*Suggestion:* resolve aliases only for arguments whose contract-spec type is `Address`.
+
+**14. 🟡 `ctg invoke` output is hard to script.**
+The return value is printed as `ℹ <json>` among other `ℹ` lines, and the **transaction hash is not printed**, so there is no explorer link for successful writes.
+*Suggestion:* `--json` output with `{ result, txHash, ledger }`.
+
+**15. 🟡 `ctg invoke` can't show an on-ledger failure.**
+Invalid proofs fail in simulation, so they never reach the ledger. That is the right default, but proving "rejected on-chain" for this challenge needed a separate `@stellar/stellar-sdk` path that reuses a valid ballot's footprint ([`submitFailingVote`](../scripts/lib/chain.mjs)).
+*Suggestion:* `ctg invoke --force-submit` for demos and tests.
+
+**16. 🟡 `@caatinga/cli`'s `exports` only defines `import`**, so `require.resolve("@caatinga/cli")` fails when scripts want to call the CLI directly. Used `import.meta.resolve` instead.
+
+**17. 🟢 `ctg zk invoke main --embed-vk`** verified the last proof against the deployed contract with no extra arguments, and `ctg doctor` gave a correct, readable summary (deploy coverage, protocol check for ZK verification: testnet 30 ≥ 27).
+
