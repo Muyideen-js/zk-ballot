@@ -53,3 +53,13 @@ export function permute(state) {
 // across roles even when the inputs are equal.
 export const TAG = Object.freeze({ LEAF: 1n, NODE: 2n, NULLIFIER: 3n });
 
+export function hash2(tag, a, b) {
+  return permute([tag, BigInt(a), BigInt(b)])[1];
+}
+
+/** Public identity commitment registered on-chain: H_leaf(secret, 0). */
+export const commitment = (secret) => hash2(TAG.LEAF, secret, 0n);
+/** One-per-poll tag revealed with a vote: H_nullifier(secret, pollId). */
+export const nullifier = (secret, pollId) => hash2(TAG.NULLIFIER, secret, BigInt(pollId));
+/** Merkle inner node. */
+export const node = (left, right) => hash2(TAG.NODE, left, right);
