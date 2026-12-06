@@ -267,3 +267,55 @@ impl Groth16Verifier {
             .ok_or(Groth16Error::PollNotFound)
     }
 
+    pub fn tally(env: Env, poll_id: u32) -> Result<Vec<u32>, Groth16Error> {
+        Ok(Self::get_poll(env, poll_id)?.tally)
+    }
+
+    pub fn is_nullifier_used(env: Env, nullifier: U256) -> bool {
+        env.storage().persistent().has(&DataKey::Nullifier(nullifier))
+    }
+
+    /// Casts an anonymous vote. Needs no signature from a voter account: the
+    /// proof is the credential. Rejects (and changes nothing) unless the proof
+    /// verifies for public signals [nullifier, poll root, poll_id, choice].
+    pub fn cast_vote(
+        env: Env,
+        poll_id: u32,
+        nullifier: U256,
+        choice: u32,
+        proof: Proof,
+    ) -> Result<(), Groth16Error> {
+        let mut poll = Self::get_poll(env.clone(), poll_id)?;
+        if !poll.open {
+            return Err(Groth16Error::PollClosed);
+        }
+        if choice >= poll.num_options {
+            return Err(Groth16Error::InvalidChoice);
+        }
+        // A value >= r would be silently reduced to the same field element, so
+        // `nullifier + r` would pass the proof check under a fresh storage key.
+        require_field_element(&env, &nullifier)?;
+        let nkey = DataKey::Nullifier(nullifier.clone());
+        if env.storage().persistent().has(&nkey) {
+            return Err(Groth16Error::NullifierAlreadyUsed);
+        }
+
+        let pub_signals = vec![
+            &env,
+            Fr::from_u256(nullifier.clone()),
+            Fr::from_u256(poll.root.clone()),
+            Fr::from_u256(U256::from_u32(&env, poll_id)),
+            Fr::from_u256(U256::from_u32(&env, choice)),
+        ];
+        if !Self::verify_proof_embedded(env.clone(), proof, pub_signals)? {
+            return Err(Groth16Error::InvalidProof);
+        }
+
+        env.storage().persistent().set(&nkey, &poll_id);
+        let count = poll.tally.get_unchecked(choice);
+        poll.tally.set(choice, count + 1);
+        env.storage().persistent().set(&DataKey::Poll(poll_id), &poll);
+        VoteCast { poll_id, nullifier, choice }.publish(&env);
+        Ok(())
+    }
+
