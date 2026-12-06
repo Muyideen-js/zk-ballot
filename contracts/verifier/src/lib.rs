@@ -393,3 +393,23 @@ struct Poseidon {
     rc: Vec<Vec<U256>>,
 }
 
+impl Poseidon {
+    fn new(env: &Env) -> Self {
+        let to_rows = |rows: &[[[u8; 32]; 3]]| {
+            let mut out = Vec::new(env);
+            for row in rows {
+                let mut r = Vec::new(env);
+                for v in row {
+                    r.push_back(U256::from_be_bytes(env, &Bytes::from_array(env, v)));
+                }
+                out.push_back(r);
+            }
+            out
+        };
+        Poseidon {
+            env: env.clone(),
+            mds: to_rows(&poseidon_params::MDS),
+            rc: to_rows(&poseidon_params::ROUND_CONSTANTS),
+        }
+    }
+
