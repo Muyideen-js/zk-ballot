@@ -149,3 +149,20 @@ impl Groth16Verifier {
         store.set(&DataKey::Zeros, &zeros);
     }
 
+    /// Returns the account allowed to call admin functions.
+    pub fn admin(env: Env) -> Result<Address, Groth16Error> {
+        env.storage()
+            .instance()
+            .get(&DataKey::Admin)
+            .ok_or(Groth16Error::AdminNotSet)
+    }
+
+    /// Replaces the contract WASM in place, keeping the contract ID. Only the
+    /// admin may call it; `ctg upgrade verifier` invokes it after
+    /// `ctg zk build --embed-vk` changes the embedded verification key.
+    pub fn upgrade(env: Env, new_wasm_hash: BytesN<32>) -> Result<(), Groth16Error> {
+        Self::admin(env.clone())?.require_auth();
+        env.deployer().update_current_contract_wasm(new_wasm_hash);
+        Ok(())
+    }
+
