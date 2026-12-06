@@ -93,3 +93,20 @@ pub struct Proof {
     pub c: G1Affine,
 }
 
+#[derive(Clone, Debug, Eq, PartialEq)]
+#[contracttype]
+pub struct Poll {
+    /// Voter-tree root at creation: only voters registered before the poll can vote.
+    pub root: U256,
+    pub num_options: u32,
+    pub tally: Vec<u32>,
+    pub open: bool,
+}
+
+#[contractevent(topics = ["member_added"], data_format = "vec")]
+pub struct MemberAdded {
+    pub commitment: U256,
+    pub index: u32,
+    pub root: U256,
+}
+
