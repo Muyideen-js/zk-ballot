@@ -416,3 +416,16 @@ fn upgrade_rejects_non_admin() {
     assert!(client.try_upgrade(&new_wasm_hash).is_err());
 }
 
+#[test]
+fn admin_and_upgrade_return_admin_not_set_without_an_admin() {
+    let env = Env::default();
+    let contract_id = env.register(Groth16Verifier {}, (Address::generate(&env),));
+    let client = Groth16VerifierClient::new(&env, &contract_id);
+    env.as_contract(&contract_id, || env.storage().instance().remove(&DataKey::Admin));
+    let new_wasm_hash = env
+        .deployer()
+        .upload_contract_wasm(Bytes::from_array(&env, &MINIMAL_CONTRACT_WASM));
+    env.mock_all_auths();
+    assert_eq!(client.try_admin(), Err(Ok(Groth16Error::AdminNotSet)));
+    assert_eq!(client.try_upgrade(&new_wasm_hash), Err(Ok(Groth16Error::AdminNotSet)));
+}
