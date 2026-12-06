@@ -317,3 +317,47 @@ fn rejects_commitment_outside_field() {
     assert_rejected(client.try_add_member(&r), Groth16Error::NotAFieldElement);
 }
 
+// --------------------------------------------------- admin-only actions
+
+#[test]
+fn admin_actions_require_admin_auth() {
+    let env = Env::default();
+    let admin = Address::generate(&env);
+    let attacker = Address::generate(&env);
+    let id = env.register(Groth16Verifier {}, (admin.clone(),));
+    let client = Groth16VerifierClient::new(&env, &id);
+    let c = U256::from_u32(&env, 5);
+
+    // No auth at all.
+    assert!(client.try_add_member(&c).is_err());
+    // Someone else's auth.
+    env.mock_auths(&[MockAuth {
+        address: &attacker,
+        invoke: &MockAuthInvoke {
+            contract: &id,
+            fn_name: "add_member",
+            args: (c.clone(),).into_val(&env),
+            sub_invokes: &[],
+        },
+    }]);
+    assert!(client.try_add_member(&c).is_err());
+
+    // The admin.
+    env.mock_all_auths();
+    client.add_member(&c);
+    assert_eq!(
+        env.auths(),
+        std::vec![(
+            admin,
+            AuthorizedInvocation {
+                function: AuthorizedFunction::Contract((
+                    id.clone(),
+                    Symbol::new(&env, "add_member"),
+                    (c,).into_val(&env),
+                )),
+                sub_invocations: std::vec![],
+            }
+        )]
+    );
+}
+
