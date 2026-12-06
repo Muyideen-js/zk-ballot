@@ -52,3 +52,28 @@ All on-chain expectations met.
 
 ---
 
+## Contents
+
+- [Why this exists](#-why-this-exists)
+- [How a vote travels](#-how-a-vote-travels)
+- [The circuit](#-the-circuit)
+- [One Poseidon, three places](#-one-poseidon-three-places)
+- [The contract](#-the-contract)
+- [Under the hood](#-under-the-hood)
+- [Security properties](#-security-properties)
+- [Design decisions](#-design-decisions)
+- [Attack matrix](#-attack-matrix)
+- [Live testnet evidence](#-live-testnet-evidence)
+- [Anatomy of a forced on-ledger failure](#-anatomy-of-a-forced-on-ledger-failure)
+- [Quickstart](#-quickstart)
+- [Tests](#-tests)
+- [The demo film](#-the-demo-film)
+- [Repository map](#-repository-map)
+- [The Caatinga workflow](#-the-caatinga-workflow)
+- [Limitations](#-limitations)
+- [Roadmap](#-roadmap)
+- [FAQ](#-faq)
+- [Glossary](#-glossary)
+
+---
+
