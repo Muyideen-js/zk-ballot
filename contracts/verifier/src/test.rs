@@ -71,3 +71,29 @@ fn host_poseidon_matches_reference_known_answer() {
     assert_eq!(out, expected);
 }
 
+#[test]
+fn on_chain_tree_root_matches_circuit_and_js() {
+    // ROOT was computed by scripts/lib/merkle.mjs and used as a public input of
+    // the fixture proofs, so equality here means JS, circuit and contract agree.
+    let env = Env::default();
+    let client = setup(&env, 3);
+    assert_eq!(client.members_root(), u256(&env, &fx::ROOT));
+    assert_eq!(client.member_count(), fx::MEMBERS.len() as u32);
+    assert_eq!(client.get_poll(&fx::POLL_ID).root, u256(&env, &fx::ROOT));
+}
+
+#[test]
+fn empty_tree_root_is_zero_chain() {
+    let env = Env::default();
+    let client = Groth16VerifierClient::new(
+        &env,
+        &env.register(Groth16Verifier {}, (Address::generate(&env),)),
+    );
+    let h = Poseidon::new(&env);
+    let mut z = U256::from_u32(&env, 0);
+    for _ in 0..crate::TREE_DEPTH {
+        z = h.hash2(TAG_NODE, &z, &z);
+    }
+    assert_eq!(client.members_root(), z);
+}
+
