@@ -215,3 +215,28 @@ fn rejects_nullifier_aliased_by_field_modulus() {
     assert_rejected(res, Groth16Error::NotAFieldElement);
 }
 
+#[test]
+fn rejects_proof_replayed_in_another_poll() {
+    // The nullifier and the proof are bound to poll 7.
+    let env = Env::default();
+    let client = setup(&env, 3);
+    client.create_poll(&8, &3);
+    let res = client.try_cast_vote(&8, &u256(&env, &fx::ALICE_NULLIFIER), &fx::ALICE_CHOICE, &alice_proof(&env));
+    assert_rejected(res, Groth16Error::InvalidProof);
+}
+
+#[test]
+fn rejects_voter_outside_the_poll_snapshot() {
+    // A poll over a different voter set has a different root: the fixture
+    // proofs (made for the 5-member root) must not verify against it.
+    let env = Env::default();
+    env.mock_all_auths();
+    let client = Groth16VerifierClient::new(&env, &env.register(Groth16Verifier {}, (Address::generate(&env),)));
+    for m in fx::MEMBERS.iter().take(4) {
+        client.add_member(&u256(&env, m));
+    }
+    client.create_poll(&fx::POLL_ID, &3);
+    let res = client.try_cast_vote(&fx::POLL_ID, &u256(&env, &fx::ALICE_NULLIFIER), &fx::ALICE_CHOICE, &alice_proof(&env));
+    assert_rejected(res, Groth16Error::InvalidProof);
+}
+
