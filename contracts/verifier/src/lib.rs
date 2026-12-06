@@ -251,3 +251,19 @@ impl Groth16Verifier {
         Ok(root)
     }
 
+    /// Stops accepting votes. Admin only.
+    pub fn close_poll(env: Env, poll_id: u32) -> Result<(), Groth16Error> {
+        Self::admin(env.clone())?.require_auth();
+        let mut poll = Self::get_poll(env.clone(), poll_id)?;
+        poll.open = false;
+        env.storage().persistent().set(&DataKey::Poll(poll_id), &poll);
+        Ok(())
+    }
+
+    pub fn get_poll(env: Env, poll_id: u32) -> Result<Poll, Groth16Error> {
+        env.storage()
+            .persistent()
+            .get(&DataKey::Poll(poll_id))
+            .ok_or(Groth16Error::PollNotFound)
+    }
+
