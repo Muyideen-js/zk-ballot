@@ -1,0 +1,25 @@
+// Poseidon (x^5, t=3, RF=8, RP=57) over the BLS12-381 scalar field.
+//
+// This is the same permutation as:
+//   * circuits/lib/poseidon_bls12381.circom   (inside the proof)
+//   * env.crypto_hazmat().poseidon_permutation  (Soroban host function, on-chain)
+// All three read their constants from params/poseidon_bls12381_t3.json.
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const paramsPath = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "..",
+  "..",
+  "params",
+  "poseidon_bls12381_t3.json",
+);
+export const PARAMS = JSON.parse(readFileSync(paramsPath, "utf8"));
+
+/** BLS12-381 scalar field modulus r. */
+export const R = BigInt(PARAMS.modulus);
+const MDS = PARAMS.mds.map((row) => row.map(BigInt));
+const RC = PARAMS.roundConstants.map((row) => row.map(BigInt));
+const HALF_F = PARAMS.roundsF / 2;
+
